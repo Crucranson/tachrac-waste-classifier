@@ -11,16 +11,10 @@ footer.footer--statement {
   --action-ink: var(--p-action-ink);
 }
 
-/* Welcome Hero: calligraphic TachRac pixel-to-clear reveal + crisp pixel display headline */
-.tr-welcome-hero h1,
-.tr-scanner-page h1 {
-  font-family: "Handjet", "Tiny5", var(--font-mono);
-  font-weight: 600;
-  letter-spacing: 0.015em;
-}
+/* Welcome Hero: pixel TachRac reveal + consistent Manrope display typography */
 .tr-welcome-hero h1 {
-  font-size: clamp(38px, 2.5vw + 24px, 56px);
-  line-height: 1.04;
+  font-size: clamp(32px, 2.2vw + 20px, 48px);
+  line-height: 1.06;
   margin-top: var(--s-2);
 }
 .tr-welcome-hero .tr-script-stage {
@@ -137,7 +131,7 @@ footer.footer--statement {
 }
 @media (max-width: 639px) {
   .tr-welcome-hero h1 {
-    font-size: clamp(34px, 5vw + 14px, 40px);
+    font-size: clamp(28px, 4.5vw + 12px, 34px);
     margin-top: var(--s-1);
   }
   .tr-welcome-hero .hero__lead {

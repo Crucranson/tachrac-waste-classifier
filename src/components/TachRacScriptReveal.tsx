@@ -70,39 +70,30 @@ function buildSharpScriptCanvas(dpr: number): {
   ctx.save();
   ctx.scale(dpr, dpr);
 
-  ctx.font = '700 102px "Dancing Script", "Brush Script MT", "Segoe Script", cursive';
+  ctx.font = '700 96px "Pixelify Sans", "Tiny5", "JetBrains Mono", monospace';
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'center';
 
   const text = 'TachRac';
   const centerX = LOGICAL_WIDTH / 2;
-  const baselineY = 116;
+  const baselineY = 112;
 
-  const grad = ctx.createLinearGradient(centerX - 180, 26, centerX + 180, baselineY);
+  const grad = ctx.createLinearGradient(centerX - 190, 26, centerX + 190, baselineY);
   grad.addColorStop(0, '#ffffff');
-  grad.addColorStop(0.52, '#ecfccb');
+  grad.addColorStop(0.55, '#ecfccb');
   grad.addColorStop(1, '#dafa9c');
 
-  ctx.shadowColor = 'rgba(218, 250, 156, 0.38)';
-  ctx.shadowBlur = 18;
+  ctx.shadowColor = 'rgba(218, 250, 156, 0.34)';
+  ctx.shadowBlur = 16;
   ctx.fillStyle = grad;
   ctx.fillText(text, centerX, baselineY);
 
-  ctx.shadowBlur = 8;
-  ctx.strokeStyle = 'rgba(218, 250, 156, 0.72)';
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(centerX - 165, baselineY + 11);
-  ctx.bezierCurveTo(
-    centerX - 55,
-    baselineY + 19,
-    centerX + 65,
-    baselineY + 5,
-    centerX + 170,
-    baselineY + 12
-  );
-  ctx.stroke();
+  // Crisp pixel accent rule beneath the pixel wordmark
+  ctx.shadowBlur = 6;
+  ctx.fillStyle = 'rgba(218, 250, 156, 0.72)';
+  ctx.fillRect(centerX - 168, baselineY + 11, 336, 3);
+  ctx.fillRect(centerX - 176, baselineY + 11, 4, 3);
+  ctx.fillRect(centerX + 172, baselineY + 11, 4, 3);
 
   ctx.restore();
 
@@ -321,11 +312,11 @@ export function TachRacScriptReveal() {
       if (document.fonts?.load) {
         try {
           await Promise.race([
-            document.fonts.load('700 102px "Dancing Script"'),
+            document.fonts.load('700 96px "Pixelify Sans"'),
             new Promise((resolve) => setTimeout(resolve, 450)),
           ]);
         } catch {
-          // Proceed with fallback cursive font metrics
+          // Proceed with fallback pixel/monospace font metrics
         }
       }
       runAnimation();
@@ -347,7 +338,7 @@ export function TachRacScriptReveal() {
       <div
         className="tr-script-frame"
         onClick={replay}
-        title="Nhấn để phát lại hiệu ứng chữ thảo pixel appear"
+        title="Nhấn để phát lại hiệu ứng chữ pixel TachRac"
       >
         <div className="tr-script-cells" aria-hidden="true" />
         <div className="tr-script-glints" aria-hidden="true">
@@ -363,7 +354,7 @@ export function TachRacScriptReveal() {
           ref={canvasRef}
           className="tr-script-canvas"
           role="img"
-          aria-label="Hiệu ứng chữ thảo TachRac pixel appear rồi hiện rõ cùng các ô vuông nhỏ bay lên"
+          aria-label="Hiệu ứng pixel chữ TachRac hiện rõ cùng các ô vuông nhỏ bay lên"
         />
       </div>
       <div className="tr-script-meta">
