@@ -11,6 +11,36 @@ footer.footer--statement {
   --action-ink: var(--p-action-ink);
 }
 
+/* Minimal top bar: logo + Trang giới thiệu + Trang quét */
+.tr-nav--minimal .nav__bar {
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.tr-nav--minimal .nav__links {
+  display: flex;
+  flex: none;
+  gap: var(--s-2);
+  margin-left: auto;
+}
+@media (max-width: 639px) {
+  .tr-nav--minimal .nav__bar {
+    gap: var(--s-2);
+  }
+  .tr-nav--minimal .nav__links {
+    display: flex;
+    gap: 4px;
+  }
+  .tr-nav--minimal .nav__link {
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  .tr-nav--minimal .nav__link::before,
+  .tr-nav--minimal .nav__link[aria-current="page"]::after {
+    left: 8px;
+    right: 8px;
+  }
+}
+
 /* Welcome Hero: pixel TachRac reveal + consistent Manrope display typography */
 .tr-welcome-hero h1 {
   font-size: clamp(32px, 2.2vw + 20px, 48px);
