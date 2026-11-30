@@ -41,7 +41,7 @@ export function SiteFooter({ currentPage }: SiteFooterProps) {
                 TachRac
               </a>
               <p className="footer__lede">
-                Website phân loại rác bằng Teachable Machine — Đồ án 2 CSC00004.
+                Phân loại rác thông minh ngay trên trình duyệt bằng Teachable Machine.
               </p>
             </div>
             <div className="span-3 start-7 footer__col">
@@ -59,19 +59,19 @@ export function SiteFooter({ currentPage }: SiteFooterProps) {
               </ul>
             </div>
             <div className="span-3 footer__col">
-              <h3>Nhóm thực hiện</h3>
+              <h3>Tìm hiểu thêm</h3>
               <ul>
                 <li>
                   <a href={`${prefix}#ai-mistakes`}>AI sai khi nào?</a>
                 </li>
                 <li>
-                  <a href={`${prefix}#team`}>Thành viên nhóm</a>
+                  <a href={`${prefix}#team`}>Thành viên</a>
                 </li>
               </ul>
             </div>
           </div>
           <div className="footer__legal">
-            <span>© 2026 TachRac · Đồ án 2 CSC00004</span>
+            <span>© 2026 TachRac</span>
             <span>Chạy 100% trên trình duyệt bằng TensorFlow.js và @teachablemachine/image</span>
           </div>
         </div>

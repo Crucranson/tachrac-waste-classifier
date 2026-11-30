@@ -48,7 +48,7 @@ export function SiteHeader({ currentPage }: SiteHeaderProps) {
                   </a>
                 </div>
                 <div className="menu-col span-3">
-                  <p className="t-label">Nội dung đồ án</p>
+                  <p className="t-label">Hướng dẫn & giới hạn</p>
                   <a href={`${prefix}#how-to-use`}>
                     Hướng dẫn dùng
                     <span>Vật thể, khoảng cách 20–40 cm</span>
@@ -63,13 +63,13 @@ export function SiteHeader({ currentPage }: SiteHeaderProps) {
                     className="panel"
                     style={{ padding: '16px', display: 'grid', alignContent: 'center' }}
                   >
-                    <p className="t-label muted">Đồ án 2 · CSC00004</p>
+                    <p className="t-label muted">TachRac Studio</p>
                     <p className="t-card" style={{ marginTop: '6px' }}>
-                      Nhóm phát triển TachRac — Khoa CNTT, ĐH KHTN ĐHQG-HCM
+                      Nhận diện rác thải bằng Teachable Machine trên trình duyệt
                     </p>
                   </div>
-                  <span className="t-card">Thành viên nhóm</span>
-                  <span className="t-small muted">Phân công huấn luyện & kiểm thử</span>
+                  <span className="t-card">Đội ngũ thực hiện</span>
+                  <span className="t-small muted">Huấn luyện dữ liệu & trải nghiệm quét</span>
                 </a>
               </div>
             </div>

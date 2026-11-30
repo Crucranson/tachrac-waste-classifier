@@ -48,7 +48,7 @@ export default function IntroPage() {
                   </a>
                 </div>
                 <p className="hero__proof">
-                  Đồ án 2 CSC00004 · Tách riêng trang chào mừng & máy quét.
+                  Chạy 100% cục bộ · Webcam, ảnh tải lên và Teachable Machine.
                 </p>
               </div>
 
@@ -340,8 +340,8 @@ export default function IntroPage() {
           <div className="wrap">
             <div className="section-head">
               <h2 id="team-h">
-                Thành viên nhóm phát triển TachRac.{' '}
-                <span className="muted">Đồ án 2 — CSC00004 Nhập môn Công nghệ Thông tin.</span>
+                Đội ngũ phát triển TachRac.{' '}
+                <span className="muted">Dữ liệu phân loại rác, mô hình AI và giao diện web.</span>
               </h2>
             </div>
 
@@ -359,10 +359,6 @@ export default function IntroPage() {
                 );
               })}
             </div>
-
-            <p className="t-body tr-team-note">
-              Khoa Công nghệ Thông tin — Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM. Thành viên cập nhật trực tiếp họ tên, MSSV và đóng góp tại tệp src/data/teamMembers.ts trên GitHub.
-            </p>
           </div>
         </section>
       </main>
