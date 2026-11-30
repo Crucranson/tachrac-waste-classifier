@@ -1,42 +1,49 @@
 import { useEffect } from 'react';
-import { ArrowRight, Camera, CheckCircle2, ScanSearch } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, CheckCircle2, ImageUp, ScanSearch } from 'lucide-react';
 import { SiteHeader } from '../components/SiteHeader';
 import { SiteFooter } from '../components/SiteFooter';
 import { VideoGuidePlayer } from '../components/VideoGuidePlayer';
 import { WASTE_GUIDE_LIST } from '../data/wasteGuides';
 import { initTasteKit } from '../lib/initTasteKit';
 
-const DETAIL_STEPS = [
+const SCAN_METHODS = [
   {
-    id: 'step-input',
+    id: 'method-upload',
+    icon: ImageUp,
+    title: 'Cách 1 · Quét qua Tải ảnh',
+    points: [
+      'Kéo thả ảnh rác (JPG, PNG, WebP) hoặc bấm Chọn ảnh từ thiết bị.',
+      'Chưa có sẵn ảnh? Bấm nhanh 1 trong 6 ảnh mẫu để xem AI trả kết quả ngay.',
+      'Phù hợp khi kiểm tra ảnh chụp rõ nét từng vật thể tĩnh.',
+    ],
+  },
+  {
+    id: 'method-webcam',
     icon: Camera,
-    title: 'Bước 1 · Chọn chế độ Tải ảnh hoặc Webcam',
+    title: 'Cách 2 · Quét trực tiếp Webcam',
     points: [
-      'Mở Trang quét — mô hình AI của nhóm đã được tích hợp sẵn, sẵn sàng nhận diện ngay.',
-      'Chọn tab Tải ảnh để kéo thả ảnh rác hoặc bấm nhanh ảnh mẫu minh họa có sẵn.',
-      'Hoặc chọn tab Webcam → Bật webcam và đổi camera Trước/Sau trực tiếp trên điện thoại.',
+      'Chuyển sang tab Webcam, nhấn Bật webcam và cấp quyền camera.',
+      'Trên điện thoại, bấm Đổi camera (Sau/Trước) để hướng thẳng vào món rác.',
+      'AI phân tích khung hình mỗi 250 ms; bấm Lưu kết quả khi nhãn ổn định.',
     ],
   },
   {
-    id: 'step-scan',
+    id: 'method-tips',
     icon: ScanSearch,
-    title: 'Bước 2 · Đặt vật thể cách camera 20–40 cm',
+    title: 'Mẹo đặt rác & đọc độ tin cậy',
     points: [
-      'Đặt 1 món rác vào giữa khung hình sao cho vật thể chiếm khoảng 50–70% khung 224×224 px.',
-      'Chiếu sáng đều, tránh ngược sáng cửa sổ; xoay mặt có chữ hoặc nhãn về phía camera.',
-      'Nếu AI báo độ tin cậy dưới 60%, hãy đưa gần hơn một chút và giữ ổn định ~1 giây.',
+      'Đặt mỗi lần 1 vật thể chiếm khoảng 50–70% khung, cách camera 20–40 cm.',
+      'Từ 80% trở lên là nhận diện ổn định; dưới 60% nên tăng sáng hoặc đưa gần hơn.',
+      'Xoay mặt có hình dáng đặc trưng hoặc nhãn bao bì về phía camera.',
     ],
   },
-  {
-    id: 'step-bin',
-    icon: CheckCircle2,
-    title: 'Bước 3 · Đọc kết quả & bỏ đúng màu thùng',
-    points: [
-      'Xem nhãn dự đoán hàng đầu kèm tỉ lệ % tin cậy và hướng dẫn sơ chế nhanh.',
-      'Đối chiếu màu thùng gợi ý: Xanh dương (Nhựa), Vàng nhạt (Giấy), Ngọc (Thủy tinh), Xám (Kim loại), Xanh lá (Hữu cơ), Đỏ (Nguy hại).',
-      'Bấm Lưu kết quả để theo dõi lịch sử phân loại ngay trên trình duyệt của bạn.',
-    ],
-  },
+];
+
+const GUIDE_METRICS = [
+  { label: 'Khoảng cách đặt vật', value: '20-40 cm' },
+  { label: 'Chu kỳ quét webcam', value: '250 ms' },
+  { label: 'Độ tin cậy ổn định', value: '80%+' },
+  { label: 'Dữ liệu gửi máy chủ', value: '0 MB' },
 ];
 
 export default function GuidePage() {
@@ -59,16 +66,22 @@ export default function GuidePage() {
             <div className="section-head section-head--split tr-page-head">
               <div>
                 <h1 id="guide-title" className="t-h2">
-                  Hướng dẫn chi tiết sử dụng TachRac
+                  Hướng dẫn sử dụng TachRac
                 </h1>
                 <p className="t-body muted tr-page-sub">
-                  Mô hình AI đã được nhóm tích hợp sẵn trên trình duyệt — xem video minh họa cách chọn chế độ quét, giữ khoảng cách 20–40 cm và đọc gợi ý thùng rác.
+                  Xem video minh họa 4 bước phân loại rác bằng webcam hoặc ảnh tải lên với mô hình AI tích hợp sẵn.
                 </p>
               </div>
-              <a className="btn btn--primary" href="scanner.html">
-                Mở máy quét ngay
-                <ArrowRight size={16} aria-hidden="true" />
-              </a>
+              <div className="btn-row tr-head-actions">
+                <a className="btn btn--primary" href="scanner.html">
+                  Mở máy quét
+                  <ArrowRight size={16} aria-hidden="true" />
+                </a>
+                <a className="btn btn--secondary" href="./">
+                  <ArrowLeft size={16} aria-hidden="true" />
+                  Giới thiệu
+                </a>
+              </div>
             </div>
 
             <VideoGuidePlayer />
@@ -83,13 +96,15 @@ export default function GuidePage() {
           <div className="wrap">
             <div className="section-head">
               <h2 id="steps-h">
-                Quy trình 3 bước phân loại rác trên TachRac.{' '}
-                <span className="muted">Mô hình AI tích hợp sẵn — mở web là quét ngay, không cần nạp tệp.</span>
+                Cách quét rác chuẩn trên điện thoại và máy tính.{' '}
+                <span className="muted">
+                  Chọn đầu vào phù hợp và giữ đúng khoảng cách để AI nhận diện chính xác.
+                </span>
               </h2>
             </div>
 
             <div className="grid">
-              {DETAIL_STEPS.map((step) => {
+              {SCAN_METHODS.map((step) => {
                 const Icon = step.icon;
                 return (
                   <article
@@ -113,25 +128,72 @@ export default function GuidePage() {
               })}
             </div>
 
-            <div className="tr-bin-legend" aria-label="6 màu thùng rác">
-              {WASTE_GUIDE_LIST.map((bin) => (
-                <span key={bin.categoryId} className="tr-label-chip">
-                  <img
-                    className="tr-chip-thumb"
-                    src={bin.thumb}
-                    alt=""
-                    width={20}
-                    height={20}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span
-                    className="tr-bin-dot"
-                    style={{ backgroundColor: bin.binColor }}
-                    aria-hidden="true"
-                  />
-                  {bin.labelVi} → {bin.binName}
+            <div className="stats tr-stats-row" data-moment="counter-rolls">
+              {GUIDE_METRICS.map((metric) => (
+                <div key={metric.label}>
+                  <p className="t-label muted">{metric.label}</p>
+                  <p className="t-stat">{metric.value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section
+          className="section tr-bin-section"
+          id="bin-guide"
+          aria-labelledby="bins-h"
+        >
+          <div className="wrap">
+            <div className="section-head">
+              <h2 id="bins-h">
+                Bảng 6 nhóm rác và cách sơ chế nhanh.{' '}
+                <span className="muted">
+                  Đối chiếu màu thùng gợi ý trên Trang quét trước khi bỏ rác.
                 </span>
+              </h2>
+            </div>
+
+            <div className="grid">
+              {WASTE_GUIDE_LIST.map((bin) => (
+                <article
+                  key={bin.categoryId}
+                  className="card span-4 tr-bin-card"
+                  data-glow="edge-glow"
+                  data-glow-params='{"radius":20,"idle":0.25}'
+                >
+                  <div className="tr-bin-card__head">
+                    <img
+                      className="tr-bin-card__thumb"
+                      src={bin.thumb}
+                      alt=""
+                      width={40}
+                      height={40}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <div className="tr-bin-card__title">
+                      <h3>{bin.labelVi}</h3>
+                      <span className="tr-bin-badge">
+                        <span
+                          className="tr-bin-dot"
+                          style={{ backgroundColor: bin.binColor }}
+                          aria-hidden="true"
+                        />
+                        {bin.binName}
+                      </span>
+                    </div>
+                  </div>
+
+                  <ul className="tr-guide-bullets">
+                    {bin.instructions.map((line) => (
+                      <li key={line}>
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
               ))}
             </div>
           </div>

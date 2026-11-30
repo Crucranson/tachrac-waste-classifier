@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Film, Pause, Play, RotateCcw, Upload } from 'lucide-react';
+import { Pause, Play, RotateCcw } from 'lucide-react';
 
 interface Chapter {
   id: number;
@@ -14,29 +14,29 @@ const CHAPTERS: Chapter[] = [
     id: 0,
     startSec: 0,
     endSec: 6,
-    title: '1. Mở Trang quét — AI tích hợp sẵn',
-    caption: 'Mô hình phân loại 6 nhóm rác của nhóm đã nạp sẵn trên trình duyệt, không cần cài đặt hay chọn model.',
+    title: '1. Mở Trang quét (AI tích hợp sẵn)',
+    caption: 'Mô hình 6 nhóm rác đã tích hợp sẵn trên trình duyệt, mở trang là dùng ngay.',
   },
   {
     id: 1,
     startSec: 6,
     endSec: 12,
     title: '2. Chọn Tải ảnh hoặc bật Webcam',
-    caption: 'Kéo thả ảnh rác từ thiết bị, chọn mẫu thử nhanh hoặc bật Webcam quét trực tiếp mỗi 250 ms.',
+    caption: 'Kéo thả ảnh rác, bấm mẫu thử nhanh hoặc bật Webcam quét mỗi 250 ms.',
   },
   {
     id: 2,
     startSec: 12,
     endSec: 18,
     title: '3. Giữ vật thể cách camera 20–40 cm',
-    caption: 'Đặt từng món rác giữa khung 224×224 px dưới ánh sáng đều để AI nhận diện chính xác.',
+    caption: 'Đặt 1 món rác giữa khung 224×224 px dưới ánh sáng đều, tránh ngược sáng.',
   },
   {
     id: 3,
     startSec: 18,
     endSec: 24,
     title: '4. Đọc tỉ lệ % & bỏ đúng thùng rác',
-    caption: 'Mức ≥ 80% là nhận diện ổn định; hệ thống tự khớp sang 6 màu thùng và lưu lịch sử cục bộ.',
+    caption: 'Từ 80% trở lên là ổn định; đối chiếu màu thùng gợi ý và lưu lịch sử cục bộ.',
   },
 ];
 
@@ -102,54 +102,60 @@ function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number) {
   ctx.textAlign = 'left';
 
   if (chapterIndex === 0) {
-    // Scene 1: Preloaded 6-class AI model ready locally
+    // Scene 1: 2x3 animated grid of all 6 preloaded classes + status card
     const classes = [
-      { label: 'Nhựa tái chế', bin: 'Thùng xanh dương', color: '#3b82f6' },
-      { label: 'Giấy & Carton', bin: 'Thùng vàng nhạt', color: '#eab308' },
-      { label: 'Rác hữu cơ', bin: 'Thùng xanh lá', color: '#22c55e' },
+      { label: 'Nhựa tái chế', bin: 'Xanh dương', color: '#3b82f6' },
+      { label: 'Giấy & Carton', bin: 'Vàng nhạt', color: '#eab308' },
+      { label: 'Thủy tinh', bin: 'Xanh ngọc', color: '#14b8a6' },
+      { label: 'Kim loại / Lon', bin: 'Xám bạc', color: '#94a3b8' },
+      { label: 'Rác hữu cơ', bin: 'Xanh lá', color: '#22c55e' },
+      { label: 'Pin & Nguy hại', bin: 'Thùng đỏ', color: '#ef4444' },
     ];
     classes.forEach((cls, i) => {
-      const y = 84 + i * 74;
-      const enter = Math.min(1, Math.max(0, (localT * 3 - i * 0.35) * 1.4));
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const x = 32 + col * 184;
+      const y = 84 + row * 78;
+      const enter = Math.min(1, Math.max(0, (localT * 4 - i * 0.25) * 1.4));
       ctx.save();
-      ctx.globalAlpha = 0.65 + enter * 0.35;
+      ctx.globalAlpha = 0.62 + enter * 0.38;
       ctx.fillStyle = '#181c19';
       ctx.strokeStyle = 'rgba(255,255,255,0.14)';
-      drawRoundedRect(ctx, 36, y, 320, 58, 10);
+      drawRoundedRect(ctx, x, y, 172, 64, 10);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = cls.color;
       ctx.beginPath();
-      ctx.arc(58, y + 29, 6, 0, Math.PI * 2);
+      ctx.arc(x + 18, y + 24, 5, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = '600 15px Manrope, sans-serif';
-      ctx.fillText(cls.label, 76, y + 26);
+      ctx.font = '600 13px Manrope, sans-serif';
+      ctx.fillText(cls.label, x + 31, y + 28);
       ctx.fillStyle = '#b4bbb6';
-      ctx.font = '400 12px "JetBrains Mono", monospace';
-      ctx.fillText(`${cls.bin} · Tích hợp sẵn`, 76, y + 44);
+      ctx.font = '400 11.5px "JetBrains Mono", monospace';
+      ctx.fillText(cls.bin, x + 31, y + 48);
       ctx.restore();
     });
 
     const pulse = 0.5 + 0.5 * Math.sin(localT * Math.PI * 3);
     ctx.fillStyle = '#181c19';
     ctx.strokeStyle = `rgba(218, 250, 156, ${0.35 + pulse * 0.5})`;
-    drawRoundedRect(ctx, 396, 102, 288, 184, 12);
+    drawRoundedRect(ctx, 412, 92, 276, 212, 12);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#dafa9c';
     ctx.font = '600 15px Manrope, sans-serif';
-    ctx.fillText('Mô hình AI tích hợp sẵn', 420, 138);
-    ['Sẵn sàng 6 nhóm rác chuẩn', 'Chạy 100% cục bộ · 0 MB gửi đi'].forEach((opt, idx) => {
+    ctx.fillText('Mô hình AI tích hợp sẵn', 434, 128);
+    ['6 nhóm rác tiêu chuẩn', 'WebGL cục bộ · 0 MB tải lên'].forEach((opt, idx) => {
       ctx.fillStyle = idx === 0 ? '#232b24' : '#141816';
-      drawRoundedRect(ctx, 420, 160 + idx * 48, 240, 38, 8);
+      drawRoundedRect(ctx, 434, 152 + idx * 52, 232, 40, 8);
       ctx.fill();
       ctx.fillStyle = '#e5eae6';
       ctx.font = '500 13px Manrope, sans-serif';
-      ctx.fillText(opt, 434, 184 + idx * 48);
+      ctx.fillText(opt, 448, 177 + idx * 52);
     });
   } else if (chapterIndex === 1) {
     // Scene 2: Choose Image Upload (dropzone + sample chips) or Live Webcam (250 ms)
@@ -211,7 +217,6 @@ function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number) {
     ctx.fill();
     ctx.stroke();
 
-    // Dashed reticle
     ctx.save();
     ctx.setLineDash([6, 6]);
     ctx.strokeStyle = 'rgba(218, 250, 156, 0.55)';
@@ -219,7 +224,6 @@ function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number) {
     ctx.stroke();
     ctx.restore();
 
-    // Stylized PET bottle silhouette in center
     ctx.fillStyle = 'rgba(59, 130, 246, 0.28)';
     ctx.strokeStyle = '#60a5fa';
     drawRoundedRect(ctx, 198, 146, 56, 118, 14);
@@ -229,12 +233,10 @@ function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number) {
     drawRoundedRect(ctx, 214, 130, 24, 18, 4);
     ctx.fill();
 
-    // Sweeping laser beam
     const beamY = 112 + (0.5 - 0.5 * Math.cos(localT * Math.PI * 4)) * 180;
     ctx.fillStyle = '#dafa9c';
     ctx.fillRect(92, beamY, 268, 2.5);
 
-    // Distance & lighting checklist
     ctx.fillStyle = '#ffffff';
     ctx.font = '600 16px Manrope, sans-serif';
     ctx.fillText('Mẹo đặt vật thể chuẩn', 428, 124);
@@ -287,7 +289,6 @@ function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number) {
       ctx.fillText(`${Math.round(b.pct * animScale)}%`, 566, y + 12);
     });
 
-    // Bottom 6 bin color chips
     const bins = [
       { label: 'Nhựa · Xanh dương', color: '#3b82f6' },
       { label: 'Giấy · Vàng nhạt', color: '#eab308' },
@@ -329,22 +330,18 @@ function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number) {
 }
 
 export function VideoGuidePlayer() {
+  const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const builtinVideoUrl = metaEnv?.VITE_GUIDE_VIDEO_URL?.trim() || '';
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [speed, setSpeed] = useState<1 | 1.5 | 2>(1);
-  const [customVideoUrl, setCustomVideoUrl] = useState<string | null>(null);
 
   const activeChapterIndex = Math.min(3, Math.floor(currentTime / 6));
 
   useEffect(() => {
-    return () => {
-      if (customVideoUrl) URL.revokeObjectURL(customVideoUrl);
-    };
-  }, [customVideoUrl]);
-
-  useEffect(() => {
-    if (customVideoUrl) return;
+    if (builtinVideoUrl) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -379,10 +376,10 @@ export function VideoGuidePlayer() {
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [customVideoUrl, isPlaying, speed]);
+  }, [builtinVideoUrl, isPlaying, speed]);
 
   useEffect(() => {
-    if (customVideoUrl) return;
+    if (builtinVideoUrl) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -390,34 +387,24 @@ export function VideoGuidePlayer() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     renderVideoFrame(ctx, currentTime);
-  }, [currentTime, customVideoUrl]);
-
-  const handleSelectCustomVideo = (file: File | undefined) => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    setCustomVideoUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return url;
-    });
-    setIsPlaying(false);
-  };
+  }, [currentTime, builtinVideoUrl]);
 
   return (
     <div className="grid grid--top tr-video-guide">
       <div className="span-7 tr-video-stage">
         <div className="tr-video-player-frame">
-          {customVideoUrl ? (
-            <video src={customVideoUrl} controls playsInline className="tr-native-video" />
+          {builtinVideoUrl ? (
+            <video src={builtinVideoUrl} controls playsInline className="tr-native-video" />
           ) : (
             <canvas
               ref={canvasRef}
               className="tr-video-canvas"
-              aria-label="Video hướng dẫn sử dụng TachRac và Teachable Machine theo từng bước"
+              aria-label="Video minh họa 4 bước sử dụng máy quét rác TachRac"
             />
           )}
         </div>
 
-        {!customVideoUrl ? (
+        {!builtinVideoUrl ? (
           <div className="tr-video-controls">
             <div className="btn-row">
               <button
@@ -437,7 +424,7 @@ export function VideoGuidePlayer() {
                 }}
               >
                 <RotateCcw size={14} aria-hidden="true" />
-                Lại
+                Phát lại
               </button>
               <button
                 type="button"
@@ -446,17 +433,6 @@ export function VideoGuidePlayer() {
               >
                 {speed}x
               </button>
-              <label htmlFor="custom-guide-video" className="btn btn--secondary btn--sm">
-                <Upload size={14} aria-hidden="true" />
-                Mở video của bạn
-              </label>
-              <input
-                id="custom-guide-video"
-                type="file"
-                accept="video/*"
-                className="tr-file-input"
-                onChange={(e) => handleSelectCustomVideo(e.target.files?.[0])}
-              />
             </div>
 
             <div className="tr-scrubber-row">
@@ -474,47 +450,20 @@ export function VideoGuidePlayer() {
               <span className="mono t-label muted">{formatTime(TOTAL_DURATION_SEC)}</span>
             </div>
           </div>
-        ) : (
-          <div className="tr-video-upload-row">
-            <label htmlFor="custom-guide-video-replace" className="btn btn--secondary btn--sm">
-              <Upload size={14} aria-hidden="true" />
-              Đổi video khác
-            </label>
-            <input
-              id="custom-guide-video-replace"
-              type="file"
-              accept="video/*"
-              className="tr-file-input"
-              onChange={(e) => handleSelectCustomVideo(e.target.files?.[0])}
-            />
-            <button
-              type="button"
-              className="btn btn--secondary btn--sm"
-              onClick={() => {
-                setCustomVideoUrl(null);
-                setCurrentTime(0);
-                setIsPlaying(true);
-              }}
-            >
-              <Film size={14} aria-hidden="true" />
-              Quay lại video mẫu
-            </button>
-          </div>
-        )}
+        ) : null}
       </div>
 
       <div className="span-5 tr-chapters">
         <p className="t-label muted">Các chương trong video hướng dẫn</p>
         <div className="tr-chapter-list" role="list">
           {CHAPTERS.map((ch) => {
-            const active = !customVideoUrl && ch.id === activeChapterIndex;
+            const active = !builtinVideoUrl && ch.id === activeChapterIndex;
             return (
               <button
                 key={ch.id}
                 type="button"
                 className={`tr-chapter-btn ${active ? 'is-active' : ''}`}
                 onClick={() => {
-                  setCustomVideoUrl(null);
                   setCurrentTime(ch.startSec + 0.05);
                   setIsPlaying(true);
                 }}
