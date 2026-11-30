@@ -13,12 +13,9 @@ export function ScanHistory({ records, onClear }: ScanHistoryProps) {
     return (
       <div className="tr-control-block">
         <div className="tr-block-head">
-          <h3 className="tr-block-title">4. Lịch sử phân loại rác</h3>
-          <span className="t-label muted">0 lượt đã lưu</span>
+          <h3 className="tr-block-title">Lịch sử</h3>
+          <span className="t-label muted">0 lượt</span>
         </div>
-        <p className="t-body">
-          Kết quả lưu trong trình duyệt (tối đa 50 lượt gần nhất) để thống kê nhanh tỷ lệ các loại rác.
-        </p>
       </div>
     );
   }
@@ -29,10 +26,10 @@ export function ScanHistory({ records, onClear }: ScanHistoryProps) {
   return (
     <div className="tr-control-block">
       <div className="tr-block-head">
-        <h3 className="tr-block-title">4. Lịch sử phân loại rác ({records.length})</h3>
+        <h3 className="tr-block-title">Lịch sử ({records.length})</h3>
         <button type="button" className="btn btn--secondary" onClick={onClear}>
           <Trash2 size={15} aria-hidden="true" />
-          Xóa lịch sử
+          Xóa
         </button>
       </div>
 

@@ -37,19 +37,16 @@ export default function IntroPage() {
                 <TachRacScriptReveal />
                 <h1 id="hero-h">Phân loại rác tức thì ngay trên trình duyệt</h1>
                 <p className="hero__lead">
-                  Nhận diện qua webcam hoặc ảnh tải lên bằng Teachable Machine, gợi ý đúng 6 nhóm thùng rác với 0 MB dữ liệu gửi ra ngoài.
+                  Nhận diện qua webcam hoặc ảnh bằng Teachable Machine, chạy 100% cục bộ.
                 </p>
                 <div className="btn-row">
                   <a className="btn btn--primary" href="scanner.html">
                     Mở máy quét
                   </a>
                   <a className="btn btn--secondary" href="#how-to-use">
-                    Xem hướng dẫn dùng
+                    Hướng dẫn
                   </a>
                 </div>
-                <p className="hero__proof">
-                  Chạy 100% cục bộ · Webcam, ảnh tải lên và Teachable Machine.
-                </p>
               </div>
 
               <div

@@ -18,9 +18,12 @@ export function ResultPanel({
   if (predictions.length === 0) {
     return (
       <div className="tr-control-block">
-        <h3 className="tr-block-title">3. Kết quả phân loại rác</h3>
-        <p className="t-body">
-          Chọn một bức ảnh rác hoặc bật webcam bên trái để xem nhãn dự đoán, tỷ lệ tin cậy và hướng dẫn bỏ đúng thùng.
+        <div className="tr-block-head">
+          <h3 className="tr-block-title">Kết quả</h3>
+          <span className="t-label muted">Chưa có dữ liệu quét</span>
+        </div>
+        <p className="t-small">
+          Chọn ảnh hoặc bật webcam bên trái để xem nhãn dự đoán và thùng rác gợi ý.
         </p>
       </div>
     );
@@ -36,7 +39,7 @@ export function ResultPanel({
       <div className="tr-result-top">
         <div>
           <p className="t-label muted">
-            {isDemo ? 'Dự đoán thử (Chế độ Demo)' : 'Dự đoán từ model'}
+            {isDemo ? 'Dự đoán Demo' : 'Kết quả AI'}
           </p>
           <h3 className="tr-block-title" style={{ marginTop: '4px' }}>
             {top.className} — {confidencePct}%
@@ -59,19 +62,13 @@ export function ResultPanel({
             style={{ display: 'inline', verticalAlign: '-3px', marginRight: '6px' }}
             aria-hidden="true"
           />
-          Độ tin cậy thấp ({confidencePct}%) — thử đưa vật thể lại gần hơn hoặc đặt ở nơi đủ sáng.
+          Độ tin cậy thấp ({confidencePct}%) — đưa gần hơn hoặc tăng sáng.
         </div>
       ) : null}
 
-      <div className="stack-2">
-        <p className="t-label muted">Hướng dẫn xử lý ({guide.labelVi})</p>
-        <ul className="tr-guide-list">
-          {guide.instructions.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ul>
-        <p className="t-body">{guide.tip}</p>
-      </div>
+      <p className="t-small" style={{ color: 'var(--ink)' }}>
+        <strong>{guide.labelVi}:</strong> {guide.instructions[0]}
+      </p>
 
       <div className="tr-bars" aria-label="Xác suất từng nhãn">
         {predictions.map((item, index) => {
@@ -98,7 +95,7 @@ export function ResultPanel({
         <div className="tr-block-head">
           <button type="button" className="btn btn--secondary" onClick={onSaveResult}>
             <BookmarkPlus size={16} aria-hidden="true" />
-            Lưu kết quả phân loại
+            Lưu kết quả
           </button>
           {savedNotice ? (
             <span className="t-small tr-saved-notice">

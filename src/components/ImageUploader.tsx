@@ -74,7 +74,7 @@ export function ImageUploader({
         onDrop={handleDrop}
       >
         <label className="tr-label" htmlFor="waste-image-input" style={{ marginBottom: 0 }}>
-          Kéo thả ảnh rác vào đây hoặc chọn từ thiết bị
+          Kéo thả ảnh hoặc chọn từ thiết bị
         </label>
         <input
           id="waste-image-input"
@@ -86,7 +86,7 @@ export function ImageUploader({
         <div className="btn-row">
           <label htmlFor="waste-image-input" className="btn btn--primary">
             <ImageUp size={16} aria-hidden="true" />
-            Chọn ảnh rác
+            Chọn ảnh
           </label>
           {loadedModel.kind === 'demo' ? (
             <button
@@ -95,7 +95,7 @@ export function ImageUploader({
               onClick={() => void handleRunDemoCheck()}
             >
               <Play size={16} aria-hidden="true" />
-              Chạy thử phân loại
+              Thử nhanh
             </button>
           ) : null}
         </div>

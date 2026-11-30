@@ -381,7 +381,7 @@ export function TachRacScriptReveal() {
               d="M3.07 2.07h1.86v.86H3.07z M2.07 3.07h3.86v1.86H2.07z M3.07 5.07h1.86v.86H3.07z"
             />
           </svg>
-          TachRac · Pixel Appear
+          Pixel Appear
         </span>
         {isSettled ? (
           <button

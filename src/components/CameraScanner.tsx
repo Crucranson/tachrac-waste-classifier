@@ -146,8 +146,8 @@ export function CameraScanner({
           </>
         ) : (
           <div className="tr-empty-box">
-            <Camera size={28} aria-hidden="true" />
-            <p className="t-small">Nhấn Bật webcam để quét rác theo thời gian thực ngay trên trình duyệt.</p>
+            <Camera size={26} aria-hidden="true" />
+            <p className="t-small">Nhấn Bật webcam để quét trực tiếp.</p>
           </div>
         )}
       </div>

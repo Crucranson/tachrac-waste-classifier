@@ -514,8 +514,21 @@ main > section.tr-scanner-page {
   gap: 10px;
 }
 @media (max-width: 639px) {
+  main > section.tr-scanner-page {
+    padding-top: calc(var(--nav) + 24px);
+    padding-bottom: 32px;
+  }
+  .tr-scanner-page .section-head--split > .btn {
+    display: none;
+  }
+  .tr-scanner-page .section-head {
+    margin-bottom: var(--s-3) !important;
+  }
+  .tr-scanner-page .tr-controls-col {
+    gap: var(--s-3);
+  }
   .tr-stage-panel {
-    padding: var(--s-4);
+    padding: var(--s-3) var(--s-4);
   }
 }
 

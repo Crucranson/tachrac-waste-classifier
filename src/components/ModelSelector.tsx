@@ -64,14 +64,12 @@ export function ModelSelector({
   return (
     <div className="tr-control-block">
       <div className="tr-block-head">
-        <div>
-          <h3 className="tr-block-title">1. Nguồn model Teachable Machine</h3>
-          <p className="t-small" style={{ marginTop: '4px' }}>
-            {loadedModel.kind === 'demo'
-              ? 'Đang chạy Chế độ Demo với 5 lớp rác phổ biến.'
-              : `Đã nạp model thật (${loadedModel.labels.length} nhãn).`}
-          </p>
-        </div>
+        <h3 className="tr-block-title">Nguồn model</h3>
+        <span className="tr-label-chip">
+          {loadedModel.kind === 'demo'
+            ? `Demo · ${loadedModel.labels.length} lớp`
+            : `Model thật · ${loadedModel.labels.length} lớp`}
+        </span>
       </div>
 
       <div className="tr-tabs" role="tablist" aria-label="Chọn nguồn model">
@@ -86,7 +84,7 @@ export function ModelSelector({
           }}
         >
           <Sparkles size={16} aria-hidden="true" />
-          Chế độ Demo
+          Demo
         </button>
         <button
           type="button"
@@ -96,7 +94,7 @@ export function ModelSelector({
           onClick={() => setTab('url')}
         >
           <Link2 size={16} aria-hidden="true" />
-          Dán link TM
+          Link TM
         </button>
         <button
           type="button"
@@ -106,7 +104,7 @@ export function ModelSelector({
           onClick={() => setTab('files')}
         >
           <Upload size={16} aria-hidden="true" />
-          Tải 3 tệp model
+          Tải 3 tệp
         </button>
       </div>
 
@@ -114,7 +112,7 @@ export function ModelSelector({
         <form onSubmit={handleSubmitUrl} className="tr-url-row" noValidate>
           <div>
             <label className="tr-label" htmlFor="tm-url-input">
-              Đường dẫn chia sẻ từ Teachable Machine
+              Link Teachable Machine
             </label>
             <input
               id="tm-url-input"
@@ -128,7 +126,7 @@ export function ModelSelector({
             />
           </div>
           <button type="submit" className="btn btn--primary" disabled={loading}>
-            {loading ? 'Đang tải...' : 'Tải model'}
+            {loading ? 'Đang tải...' : 'Nạp'}
           </button>
         </form>
       ) : null}
@@ -137,7 +135,7 @@ export function ModelSelector({
         <div className="stack-3">
           <div>
             <label className="tr-label" htmlFor="tm-files-input">
-              Chọn đồng thời 3 tệp xuất từ Teachable Machine (TensorFlow.js)
+              Chọn 3 tệp TensorFlow.js
             </label>
             <input
               id="tm-files-input"
@@ -180,12 +178,6 @@ export function ModelSelector({
         </div>
       ) : null}
 
-      {tab === 'demo' ? (
-        <p className="t-body">
-          Chưa cần huấn luyện model vẫn có thể quét camera hoặc tải ảnh rác lên để kiểm tra quy trình phân loại và hướng dẫn bỏ thùng.
-        </p>
-      ) : null}
-
       {error ? (
         <div id="tm-model-error" className="tr-error" role="alert">
           <AlertCircle size={16} style={{ display: 'inline', verticalAlign: '-3px', marginRight: '6px' }} aria-hidden="true" />
@@ -194,7 +186,6 @@ export function ModelSelector({
       ) : null}
 
       <div className="tr-labels-row" aria-label="Danh sách nhãn của model">
-        <span className="t-label muted">Nhãn nhận diện:</span>
         {loadedModel.labels.map((label) => (
           <span key={label} className="tr-label-chip">
             {label}
