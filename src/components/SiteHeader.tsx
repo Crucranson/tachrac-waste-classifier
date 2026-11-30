@@ -1,9 +1,10 @@
 interface SiteHeaderProps {
-  currentPage: 'intro' | 'scanner';
+  currentPage: 'intro' | 'scanner' | 'guide';
 }
 
 export function SiteHeader({ currentPage }: SiteHeaderProps) {
   const isIntro = currentPage === 'intro';
+  const isScanner = currentPage === 'scanner';
 
   return (
     <header className="nav tr-nav--minimal">
@@ -28,7 +29,7 @@ export function SiteHeader({ currentPage }: SiteHeaderProps) {
             <a
               className="nav__link"
               href="scanner.html"
-              aria-current={!isIntro ? 'page' : undefined}
+              aria-current={isScanner ? 'page' : undefined}
             >
               Trang quét
             </a>

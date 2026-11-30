@@ -1264,7 +1264,208 @@ main > section.tr-scanner-page {
   box-shadow: inset 3px 0 0 #17673f;
 }
 
+/* Closing section secondary CTA + Detailed Guide & Video Walkthrough page */
+.tr-closing-subcta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+main > section.tr-guide-hero {
+  height: auto;
+  min-height: 100svh;
+  padding-top: calc(var(--nav) + var(--hgap));
+  padding-bottom: var(--s-6);
+}
+@media (max-width: 639px) {
+  main > section.tr-guide-hero {
+    padding-top: calc(var(--nav) + 20px);
+    padding-bottom: 24px;
+  }
+  main > section#detailed-steps {
+    --hm: 2;
+  }
+  .tr-guide-hero .section-head {
+    gap: var(--s-1);
+    margin-bottom: var(--s-2) !important;
+  }
+  .tr-guide-hero .section-head p {
+    display: none;
+  }
+  .tr-guide-hero .section-head--split > .btn {
+    display: none;
+  }
+  .tr-video-stage {
+    gap: 8px;
+  }
+  .tr-video-player-frame {
+    aspect-ratio: 16 / 8.5;
+  }
+  .tr-video-controls {
+    padding: 10px 12px;
+    gap: var(--s-2);
+  }
+  .tr-video-controls .btn-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tr-video-controls .btn-row > .btn {
+    width: auto;
+    height: 36px;
+    padding: 0 10px;
+  }
+  .tr-chapter-text > span {
+    display: none;
+  }
+  .tr-chapters > .t-label {
+    display: none;
+  }
+  .tr-video-guide {
+    row-gap: var(--s-3);
+  }
+  .tr-chapter-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tr-chapter-btn {
+    padding: 8px 10px;
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .tr-chapter-time {
+    justify-self: start;
+  }
+  .tr-chapter-text strong {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+}
+.tr-video-stage {
+  display: grid;
+  gap: var(--s-3);
+  align-content: start;
+}
+.tr-video-player-frame {
+  border-radius: var(--r-md);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: #0d100e;
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-items: center;
+}
+.tr-video-canvas,
+.tr-native-video {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.tr-native-video {
+  object-fit: contain;
+  background: #000000;
+}
+.tr-video-controls {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.tr-scrubber-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+}
+.tr-scrubber {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.tr-video-upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  align-items: center;
+}
+.tr-chapters {
+  display: grid;
+  gap: var(--s-3);
+  align-content: start;
+}
+.tr-chapter-list {
+  display: grid;
+  gap: var(--s-2);
+}
+.tr-chapter-btn {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-3);
+  align-items: start;
+  width: 100%;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--tr-ease-out),
+    background-color 160ms var(--tr-ease-out),
+    transform 140ms var(--tr-ease-out),
+    opacity 160ms var(--tr-ease-out);
+}
+.tr-chapter-btn.is-active {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 10%, var(--surface));
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.tr-chapter-time {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--accent);
+}
+.tr-chapter-text {
+  display: grid;
+  gap: 4px;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+.tr-chapter-text strong {
+  color: var(--ink);
+  font-weight: 500;
+  font-size: var(--t-body);
+}
+.tr-guide-bullets {
+  list-style: none;
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.tr-guide-bullets li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: var(--s-2);
+  align-items: start;
+  font-size: var(--t-small);
+  color: var(--ink);
+}
+.tr-guide-bullets li svg {
+  margin-top: 3px;
+  color: var(--accent);
+}
+
 @media (hover: hover) and (pointer: fine) {
+  .tr-chapter-btn:is(:hover, :focus-visible) {
+    transform: translateX(3px);
+    border-color: color-mix(in oklab, var(--accent) 60%, transparent);
+  }
   .tr-script-frame:hover {
     border-color: rgb(218 250 156 / 0.56);
     box-shadow:
@@ -1348,7 +1549,8 @@ main > section.tr-scanner-page {
   #ai-mistakes .rows > li:hover,
   .tr-win__row--btn:is(:hover, :focus-visible),
   .tr-win__navbtn:is(:hover, :focus-visible),
-  .tr-win__pill--btn:is(:hover, :focus-visible) {
+  .tr-win__pill--btn:is(:hover, :focus-visible),
+  .tr-chapter-btn:is(:hover, :focus-visible) {
     transform: none;
   }
   .tr-bar-fill {

@@ -1,9 +1,10 @@
 interface SiteFooterProps {
-  currentPage: 'intro' | 'scanner';
+  currentPage: 'intro' | 'scanner' | 'guide';
 }
 
 export function SiteFooter({ currentPage }: SiteFooterProps) {
   const isIntro = currentPage === 'intro';
+  const isGuide = currentPage === 'guide';
   const prefix = isIntro ? '' : './';
 
   return (
@@ -14,24 +15,35 @@ export function SiteFooter({ currentPage }: SiteFooterProps) {
             <h2 id="close-h">
               {isIntro
                 ? 'Sẵn sàng thử máy quét rác TachRac'
-                : 'Xem lại hướng dẫn và các trường hợp AI dễ đoán sai'}
+                : isGuide
+                  ? 'Thực hành ngay trên máy quét TachRac'
+                  : 'Xem hướng dẫn chi tiết qua video minh họa'}
             </h2>
             <p className="t-lead">
               {isIntro
-                ? 'Chuyển sang trang quét riêng để bật webcam, tải ảnh hoặc gắn model Teachable Machine của bạn.'
-                : 'Quay lại trang giới thiệu để đọc mẹo đặt vật thể 20–40 cm, 5 lỗi AI thường gặp và thông tin nhóm.'}
+                ? 'Mở trang quét trực tiếp hoặc xem trang hướng dẫn chi tiết kèm công cụ video từng bước.'
+                : isGuide
+                  ? 'Chuyển sang trang quét để bật webcam, tải ảnh hoặc dán link Teachable Machine của bạn.'
+                  : 'Xem quy trình tạo model Teachable Machine, chọn 3 tệp và mẹo quét chuẩn 20–40 cm.'}
             </p>
           </div>
           <a
             className="btn btn--primary btn--xl btn--wide"
-            href={isIntro ? 'scanner.html' : './'}
+            href={isIntro || isGuide ? 'scanner.html' : 'guide.html'}
           >
-            {isIntro ? 'Mở máy quét' : 'Về trang giới thiệu'}
+            {isIntro || isGuide ? 'Mở máy quét' : 'Xem hướng dẫn chi tiết'}
             <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
               <path className="m-arrow__stem" d="M1 6h8" />
               <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
             </svg>
           </a>
+          {isIntro ? (
+            <div className="tr-closing-subcta">
+              <a className="btn btn--secondary" href="guide.html">
+                Xem hướng dẫn chi tiết &amp; Video →
+              </a>
+            </div>
+          ) : null}
         </div>
 
         <div className="closing__links">
@@ -54,13 +66,16 @@ export function SiteFooter({ currentPage }: SiteFooterProps) {
                   <a href="scanner.html">Trang quét rác</a>
                 </li>
                 <li>
-                  <a href={`${prefix}#how-to-use`}>Hướng dẫn dùng</a>
+                  <a href="guide.html">Hướng dẫn chi tiết &amp; Video</a>
                 </li>
               </ul>
             </div>
             <div className="span-3 footer__col">
               <h3>Tìm hiểu thêm</h3>
               <ul>
+                <li>
+                  <a href={`${prefix}#how-to-use`}>Mẹo dùng nhanh</a>
+                </li>
                 <li>
                   <a href={`${prefix}#ai-mistakes`}>AI sai khi nào?</a>
                 </li>

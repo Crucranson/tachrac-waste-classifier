@@ -13,6 +13,7 @@ export default defineConfig({
       input: {
         main: path.resolve(__dirname, 'index.html'),
         scanner: path.resolve(__dirname, 'scanner.html'),
+        guide: path.resolve(__dirname, 'guide.html'),
       },
     },
   },
