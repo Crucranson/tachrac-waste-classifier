@@ -11,13 +11,13 @@ interface ScanHistoryProps {
 export function ScanHistory({ records, onClear }: ScanHistoryProps) {
   if (records.length === 0) {
     return (
-      <div className="tr-panel">
-        <div className="tr-panel__head">
-          <h3 className="tr-panel__title">Lịch sử phân loại</h3>
-          <span className="t-small muted">0 lượt đã lưu</span>
+      <div className="tr-control-block">
+        <div className="tr-block-head">
+          <h3 className="tr-block-title">4. Lịch sử phân loại rác</h3>
+          <span className="t-label muted">0 lượt đã lưu</span>
         </div>
-        <p className="t-small muted">
-          Kết quả lưu trên trình duyệt của bạn (tối đa 50 lượt gần nhất) để thống kê tỷ lệ các loại rác.
+        <p className="t-body">
+          Kết quả lưu trong trình duyệt (tối đa 50 lượt gần nhất) để thống kê nhanh tỷ lệ các loại rác.
         </p>
       </div>
     );
@@ -27,12 +27,10 @@ export function ScanHistory({ records, onClear }: ScanHistoryProps) {
   const activeCounts = Object.entries(summary).filter(([, count]) => count > 0);
 
   return (
-    <div className="tr-panel">
-      <div className="tr-panel__head">
-        <div>
-          <h3 className="tr-panel__title">Lịch sử phân loại ({records.length})</h3>
-        </div>
-        <button type="button" className="btn btn--secondary btn--sm" onClick={onClear}>
+    <div className="tr-control-block">
+      <div className="tr-block-head">
+        <h3 className="tr-block-title">4. Lịch sử phân loại rác ({records.length})</h3>
+        <button type="button" className="btn btn--secondary" onClick={onClear}>
           <Trash2 size={15} aria-hidden="true" />
           Xóa lịch sử
         </button>
@@ -64,9 +62,9 @@ export function ScanHistory({ records, onClear }: ScanHistoryProps) {
             <li key={item.id}>
               <span>
                 <strong>{item.className}</strong>{' '}
-                <span className="muted">({item.source === 'camera' ? 'Webcam' : 'Ảnh'})</span>
+                <span className="t-label muted">({item.source === 'camera' ? 'Webcam' : 'Ảnh'})</span>
               </span>
-              <span className="mono muted">
+              <span className="mono t-label muted">
                 {Math.round(item.probability * 100)}% · {time}
               </span>
             </li>

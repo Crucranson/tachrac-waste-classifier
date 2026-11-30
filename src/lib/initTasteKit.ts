@@ -17,7 +17,7 @@ function appendModuleScript(src: string): Promise<void> {
     script.dataset.tasteSrc = src;
     script.onload = () => resolve();
     script.onerror = () => resolve();
-    document.body.appendChild(script);
+    document.head.appendChild(script);
   });
 }
 

@@ -84,18 +84,18 @@ export function ImageUploader({
           onChange={(e) => handleSelectedFile(e.target.files?.[0])}
         />
         <div className="btn-row">
-          <label htmlFor="waste-image-input" className="btn btn--primary btn--sm">
+          <label htmlFor="waste-image-input" className="btn btn--primary">
             <ImageUp size={16} aria-hidden="true" />
-            Chọn ảnh từ máy
+            Chọn ảnh rác
           </label>
           {loadedModel.kind === 'demo' ? (
             <button
               type="button"
-              className="btn btn--secondary btn--sm"
+              className="btn btn--secondary"
               onClick={() => void handleRunDemoCheck()}
             >
               <Play size={16} aria-hidden="true" />
-              Chạy thử dự đoán
+              Chạy thử phân loại
             </button>
           ) : null}
         </div>

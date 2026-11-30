@@ -17,10 +17,10 @@ export function ResultPanel({
 }: ResultPanelProps) {
   if (predictions.length === 0) {
     return (
-      <div className="tr-panel">
-        <h3 className="tr-panel__title">3. Kết quả phân loại</h3>
-        <p className="t-body muted">
-          Bật webcam hoặc chọn một bức ảnh rác bên cạnh để xem nhãn dự đoán, tỷ lệ tin cậy và hướng dẫn bỏ đúng thùng.
+      <div className="tr-control-block">
+        <h3 className="tr-block-title">3. Kết quả phân loại rác</h3>
+        <p className="t-body">
+          Chọn một bức ảnh rác hoặc bật webcam bên trái để xem nhãn dự đoán, tỷ lệ tin cậy và hướng dẫn bỏ đúng thùng.
         </p>
       </div>
     );
@@ -32,13 +32,13 @@ export function ResultPanel({
   const guide = resolveWasteGuide(top.className);
 
   return (
-    <div className="tr-panel">
+    <div className="tr-control-block">
       <div className="tr-result-top">
         <div>
           <p className="t-label muted">
             {isDemo ? 'Dự đoán thử (Chế độ Demo)' : 'Dự đoán từ model'}
           </p>
-          <h3 className="t-h3" style={{ marginTop: '4px' }}>
+          <h3 className="tr-block-title" style={{ marginTop: '4px' }}>
             {top.className} — {confidencePct}%
           </h3>
         </div>
@@ -59,7 +59,7 @@ export function ResultPanel({
             style={{ display: 'inline', verticalAlign: '-3px', marginRight: '6px' }}
             aria-hidden="true"
           />
-          Độ tin cậy thấp ({confidencePct}%) — thử đưa vật thể lại gần hơn hoặc đặt ở nơi đủ ánh sáng.
+          Độ tin cậy thấp ({confidencePct}%) — thử đưa vật thể lại gần hơn hoặc đặt ở nơi đủ sáng.
         </div>
       ) : null}
 
@@ -70,7 +70,7 @@ export function ResultPanel({
             <li key={step}>{step}</li>
           ))}
         </ul>
-        <p className="t-small muted">{guide.tip}</p>
+        <p className="t-body">{guide.tip}</p>
       </div>
 
       <div className="tr-bars" aria-label="Xác suất từng nhãn">
@@ -91,10 +91,10 @@ export function ResultPanel({
       </div>
 
       {onSaveResult ? (
-        <div className="tr-panel__head">
-          <button type="button" className="btn btn--secondary btn--sm" onClick={onSaveResult}>
+        <div className="tr-block-head">
+          <button type="button" className="btn btn--secondary" onClick={onSaveResult}>
             <BookmarkPlus size={16} aria-hidden="true" />
-            Lưu kết quả vào lịch sử
+            Lưu kết quả phân loại
           </button>
           {savedNotice ? (
             <span className="t-small" style={{ color: 'var(--accent)' }}>

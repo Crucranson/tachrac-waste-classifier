@@ -6,11 +6,16 @@ import { predictFromElement, type LoadedModel } from '../services/tmModel';
 interface CameraScannerProps {
   loadedModel: LoadedModel;
   onPredictions: (items: PredictionItem[], source: 'camera' | 'image') => void;
+  onStreamStateChange?: (active: boolean) => void;
 }
 
 const PREDICT_INTERVAL_MS = 250;
 
-export function CameraScanner({ loadedModel, onPredictions }: CameraScannerProps) {
+export function CameraScanner({
+  loadedModel,
+  onPredictions,
+  onStreamStateChange,
+}: CameraScannerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -35,7 +40,8 @@ export function CameraScanner({ loadedModel, onPredictions }: CameraScannerProps
     }
     inFlightRef.current = false;
     setIsActive(false);
-  }, []);
+    onStreamStateChange?.(false);
+  }, [onStreamStateChange]);
 
   const startCamera = useCallback(
     async (mode: 'environment' | 'user') => {
@@ -58,6 +64,7 @@ export function CameraScanner({ loadedModel, onPredictions }: CameraScannerProps
           await videoRef.current.play();
         }
         setIsActive(true);
+        onStreamStateChange?.(true);
       } catch (err) {
         const name = err instanceof Error ? err.name : '';
         if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
@@ -69,7 +76,7 @@ export function CameraScanner({ loadedModel, onPredictions }: CameraScannerProps
         }
       }
     },
-    [stopCamera]
+    [onStreamStateChange, stopCamera]
   );
 
   useEffect(() => {
@@ -130,7 +137,7 @@ export function CameraScanner({ loadedModel, onPredictions }: CameraScannerProps
         {!isActive ? (
           <div className="tr-empty-box">
             <Camera size={28} aria-hidden="true" />
-            <p className="t-small">Nhấn "Bật webcam" để quét rác theo thời gian thực ngay trên trình duyệt.</p>
+            <p className="t-small">Nhấn Bật webcam để quét rác theo thời gian thực ngay trên trình duyệt.</p>
           </div>
         ) : null}
       </div>
@@ -145,14 +152,14 @@ export function CameraScanner({ loadedModel, onPredictions }: CameraScannerProps
         {!isActive ? (
           <button
             type="button"
-            className="btn btn--primary btn--sm"
+            className="btn btn--primary"
             onClick={() => void startCamera(facingMode)}
           >
             <Camera size={16} aria-hidden="true" />
             Bật webcam
           </button>
         ) : (
-          <button type="button" className="btn btn--secondary btn--sm" onClick={stopCamera}>
+          <button type="button" className="btn btn--secondary" onClick={stopCamera}>
             <CameraOff size={16} aria-hidden="true" />
             Tắt webcam
           </button>
@@ -160,7 +167,7 @@ export function CameraScanner({ loadedModel, onPredictions }: CameraScannerProps
 
         <button
           type="button"
-          className="btn btn--secondary btn--sm"
+          className="btn btn--secondary"
           onClick={handleToggleFacing}
         >
           <RefreshCw size={16} aria-hidden="true" />

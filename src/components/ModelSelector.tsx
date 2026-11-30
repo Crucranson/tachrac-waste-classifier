@@ -62,52 +62,52 @@ export function ModelSelector({
   const hasWeightsBin = selectedFiles.some((f) => f.name.toLowerCase() === 'weights.bin');
 
   return (
-    <div className="tr-panel">
-      <div className="tr-panel__head">
+    <div className="tr-control-block">
+      <div className="tr-block-head">
         <div>
-          <h3 className="tr-panel__title">1. Nguồn model Teachable Machine</h3>
-          <p className="t-small muted">
+          <h3 className="tr-block-title">1. Nguồn model Teachable Machine</h3>
+          <p className="t-small" style={{ marginTop: '4px' }}>
             {loadedModel.kind === 'demo'
-              ? 'Đang chạy Chế độ Demo với 5 lớp rác phổ biến'
-              : `Đã nạp model thật (${loadedModel.labels.length} nhãn)`}
+              ? 'Đang chạy Chế độ Demo với 5 lớp rác phổ biến.'
+              : `Đã nạp model thật (${loadedModel.labels.length} nhãn).`}
           </p>
         </div>
+      </div>
 
-        <div className="tr-tabs" role="tablist" aria-label="Chọn nguồn model">
-          <button
-            type="button"
-            role="tab"
-            className="tr-tab"
-            aria-selected={tab === 'demo'}
-            onClick={() => {
-              setTab('demo');
-              onUseDemo();
-            }}
-          >
-            <Sparkles size={16} aria-hidden="true" />
-            Chế độ Demo
-          </button>
-          <button
-            type="button"
-            role="tab"
-            className="tr-tab"
-            aria-selected={tab === 'url'}
-            onClick={() => setTab('url')}
-          >
-            <Link2 size={16} aria-hidden="true" />
-            Dán link TM
-          </button>
-          <button
-            type="button"
-            role="tab"
-            className="tr-tab"
-            aria-selected={tab === 'files'}
-            onClick={() => setTab('files')}
-          >
-            <Upload size={16} aria-hidden="true" />
-            Tải 3 tệp model
-          </button>
-        </div>
+      <div className="tr-tabs" role="tablist" aria-label="Chọn nguồn model">
+        <button
+          type="button"
+          role="tab"
+          className="tr-tab"
+          aria-selected={tab === 'demo'}
+          onClick={() => {
+            setTab('demo');
+            onUseDemo();
+          }}
+        >
+          <Sparkles size={16} aria-hidden="true" />
+          Chế độ Demo
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="tr-tab"
+          aria-selected={tab === 'url'}
+          onClick={() => setTab('url')}
+        >
+          <Link2 size={16} aria-hidden="true" />
+          Dán link TM
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="tr-tab"
+          aria-selected={tab === 'files'}
+          onClick={() => setTab('files')}
+        >
+          <Upload size={16} aria-hidden="true" />
+          Tải 3 tệp model
+        </button>
       </div>
 
       {tab === 'url' ? (
@@ -169,7 +169,7 @@ export function ModelSelector({
             <div>
               <button
                 type="button"
-                className="btn btn--secondary btn--sm"
+                className="btn btn--secondary"
                 disabled={loading}
                 onClick={() => void onLoadFiles(selectedFiles)}
               >
@@ -181,8 +181,8 @@ export function ModelSelector({
       ) : null}
 
       {tab === 'demo' ? (
-        <p className="t-small muted">
-          Bạn chưa cần huấn luyện model vẫn có thể quét camera hoặc tải ảnh rác lên để kiểm tra toàn bộ quy trình phân loại và hướng dẫn bỏ thùng.
+        <p className="t-body">
+          Chưa cần huấn luyện model vẫn có thể quét camera hoặc tải ảnh rác lên để kiểm tra quy trình phân loại và hướng dẫn bỏ thùng.
         </p>
       ) : null}
 

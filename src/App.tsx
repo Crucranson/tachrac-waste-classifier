@@ -371,26 +371,26 @@ export default function App() {
           <div className="wrap">
             <div className="section-head" style={{ marginBottom: 'var(--s-5)' }}>
               <h2 id="scanner-h">
-                Quét webcam hoặc tải ảnh rác.{' '}
+                Máy quét rác TachRac.{' '}
                 <span className="muted">Dùng link Teachable Machine, 3 tệp model hoặc Chế độ Demo.</span>
               </h2>
             </div>
 
-            <div className="tr-app">
-              <ModelSelector
-                activeMode={activeMode}
-                loadedModel={loadedModel}
-                loading={modelLoading}
-                error={modelError}
-                onLoadUrl={handleLoadUrl}
-                onLoadFiles={handleLoadFiles}
-                onUseDemo={handleUseDemo}
-              />
+            <div className="grid grid--top">
+              <div className="span-5 tr-controls-col">
+                <ModelSelector
+                  activeMode={activeMode}
+                  loadedModel={loadedModel}
+                  loading={modelLoading}
+                  error={modelError}
+                  onLoadUrl={handleLoadUrl}
+                  onLoadFiles={handleLoadFiles}
+                  onUseDemo={handleUseDemo}
+                />
 
-              <div className="tr-app__grid">
-                <div className="tr-panel">
-                  <div className="tr-panel__head">
-                    <h3 className="tr-panel__title">2. Đầu vào hình ảnh</h3>
+                <div className="tr-control-block">
+                  <div className="tr-block-head">
+                    <h3 className="tr-block-title">2. Đầu vào quét rác</h3>
                     <div className="tr-tabs" role="tablist" aria-label="Chọn cách nhập ảnh">
                       <button
                         type="button"
@@ -425,16 +425,65 @@ export default function App() {
                     />
                   )}
                 </div>
+              </div>
 
-                <div className="stack-4">
-                  <ResultPanel
-                    predictions={predictions}
-                    isDemo={loadedModel.kind === 'demo'}
-                    savedNotice={savedNotice}
-                    onSaveResult={() => savePredictionRecord(predictions, lastSource)}
-                  />
-                  <ScanHistory records={history} onClear={handleClearHistory} />
+              <div className="span-6 start-7 tr-stage-panel">
+                <div
+                  className="panel"
+                  role="img"
+                  aria-label="Sơ đồ mô hình nhận diện rác TensorFlow.js từ ảnh đầu vào 224x224 đến phân loại 6 nhóm thùng rác"
+                  style={{
+                    background: 'var(--bg)',
+                    border: '1px solid var(--line)',
+                    borderRadius: 'var(--r-md)',
+                    padding: '16px',
+                  }}
+                >
+                  <svg viewBox="0 0 560 300" width="560" height="300" aria-hidden="true" style={{ width: '100%', height: 'auto', display: 'block' }}>
+                    <rect x="10" y="18" width="150" height="264" rx="12" fill="#1a1a1a" stroke="#2f3430" />
+                    <text x="85" y="48" textAnchor="middle" fill="#dafa9c" fontSize="13" fontWeight="600" fontFamily="Manrope, sans-serif">Đầu vào 224 × 224</text>
+                    <rect x="26" y="70" width="118" height="84" rx="8" fill="#0f0f0f" stroke="#3a3f3b" />
+                    <text x="85" y="108" textAnchor="middle" fill="#ffffff" fontSize="14" fontWeight="500" fontFamily="Manrope, sans-serif">Webcam trực tiếp</text>
+                    <text x="85" y="130" textAnchor="middle" fill="#8f8f8f" fontSize="13" fontFamily="Manrope, sans-serif">250 ms / khung</text>
+                    <rect x="26" y="172" width="118" height="84" rx="8" fill="#0f0f0f" stroke="#3a3f3b" />
+                    <text x="85" y="210" textAnchor="middle" fill="#ffffff" fontSize="14" fontWeight="500" fontFamily="Manrope, sans-serif">Ảnh tải lên</text>
+                    <text x="85" y="232" textAnchor="middle" fill="#8f8f8f" fontSize="13" fontFamily="Manrope, sans-serif">JPG / PNG / WebP</text>
+
+                    <path d="M164 112 H204 M164 214 H204 M204 112 V214 M204 150 H226" stroke="#dafa9c" strokeWidth="1.5" fill="none" />
+
+                    <rect x="226" y="76" width="128" height="148" rx="12" fill="#1a1a1a" stroke="#dafa9c" strokeWidth="1.5" />
+                    <text x="290" y="128" textAnchor="middle" fill="#dafa9c" fontSize="14" fontWeight="600" fontFamily="Manrope, sans-serif">TensorFlow.js</text>
+                    <text x="290" y="154" textAnchor="middle" fill="#ffffff" fontSize="13" fontFamily="Manrope, sans-serif">MobileNet cục bộ</text>
+                    <text x="290" y="182" textAnchor="middle" fill="#dafa9c" fontSize="13" fontFamily="JetBrains Mono, monospace">0 MB gửi đi</text>
+
+                    <path d="M354 150 H386" stroke="#dafa9c" strokeWidth="1.5" fill="none" />
+
+                    {[
+                      { y: 20, label: 'Nhựa · Xanh dương', w: 120, color: '#3b82f6' },
+                      { y: 64, label: 'Giấy · Vàng nhạt', w: 96, color: '#eab308' },
+                      { y: 108, label: 'Thủy tinh · Ngọc', w: 72, color: '#14b8a6' },
+                      { y: 152, label: 'Kim loại · Xám', w: 84, color: '#94a3b8' },
+                      { y: 196, label: 'Hữu cơ · Xanh lá', w: 108, color: '#22c55e' },
+                      { y: 240, label: 'Nguy hại · Đỏ', w: 60, color: '#ef4444' },
+                    ].map((bin) => (
+                      <g key={bin.label}>
+                        <rect x="386" y={bin.y} width="164" height="36" rx="8" fill="#1a1a1a" stroke="#2f3430" />
+                        <rect x="394" y={bin.y + 26} width={bin.w} height="4" rx="2" fill={bin.color} />
+                        <text x="396" y={bin.y + 19} fill="#ffffff" fontSize="13" fontFamily="Manrope, sans-serif">
+                          {bin.label}
+                        </text>
+                      </g>
+                    ))}
+                  </svg>
                 </div>
+
+                <ResultPanel
+                  predictions={predictions}
+                  isDemo={loadedModel.kind === 'demo'}
+                  savedNotice={savedNotice}
+                  onSaveResult={() => savePredictionRecord(predictions, lastSource)}
+                />
+                <ScanHistory records={history} onClear={handleClearHistory} />
               </div>
             </div>
           </div>
@@ -448,50 +497,50 @@ export default function App() {
           <div className="wrap">
             <div className="section-head">
               <h2 id="how-h">
-                Ba cách kết nối model Teachable Machine.{' '}
-                <span className="muted">Chạy trực tiếp trên WebGL mà không cần máy chủ backend.</span>
+                3 cách gắn model Teachable Machine.{' '}
+                <span className="muted">Chạy WebGL cục bộ, không cần backend.</span>
               </h2>
             </div>
 
             <div className="grid">
               <article className="card span-4">
-                <Sparkles size={22} style={{ color: 'var(--accent)' }} aria-hidden="true" />
-                <h3>Thử ngay với Chế độ Demo</h3>
+                <Sparkles size={20} style={{ color: 'var(--accent)' }} aria-hidden="true" />
+                <h3>Thử TachRac với Chế độ Demo</h3>
                 <p>
-                  Chưa kịp huấn luyện model trên Teachable Machine vẫn có thể kiểm tra camera, tải ảnh, thanh độ tin cậy và lịch sử lưu cục bộ.
+                  Kiểm tra ngay webcam, tải ảnh và lịch sử khi bạn chưa huấn luyện model riêng.
                 </p>
               </article>
               <article className="card span-4">
-                <Link2 size={22} style={{ color: 'var(--accent)' }} aria-hidden="true" />
-                <h3>Dán đường dẫn chia sẻ</h3>
+                <Link2 size={20} style={{ color: 'var(--accent)' }} aria-hidden="true" />
+                <h3>Dán link model Teachable Machine</h3>
                 <p>
-                  Xuất model dạng Upload my model trên Teachable Machine, sao chép URL và dán vào ô nhập để tải tự động tệp cấu hình.
+                  Dán URL xuất từ Teachable Machine để tải tự động tệp cấu hình và trọng số.
                 </p>
               </article>
               <article className="card span-4">
-                <Upload size={22} style={{ color: 'var(--accent)' }} aria-hidden="true" />
-                <h3>Nạp 3 tệp TensorFlow.js</h3>
+                <Upload size={20} style={{ color: 'var(--accent)' }} aria-hidden="true" />
+                <h3>Nạp 3 tệp model từ máy</h3>
                 <p>
-                  Tải gói TensorFlow.js về máy gồm model.json, metadata.json và weights.bin rồi chọn cùng lúc cả 3 tệp để chạy ngoại tuyến.
+                  Chọn model.json, metadata.json và weights.bin để phân loại ngoại tuyến.
                 </p>
               </article>
             </div>
 
             <div className="stats tr-stats-row" data-moment="counter-rolls">
               <div>
-                <p className="t-small muted">Kích thước ảnh đầu vào chuẩn của MobileNet</p>
+                <p className="t-label muted">Kích thước đầu vào</p>
                 <p className="t-stat">224 px</p>
               </div>
               <div>
-                <p className="t-small muted">Chu kỳ suy luận khung hình webcam</p>
+                <p className="t-label muted">Chu kỳ quét webcam</p>
                 <p className="t-stat">250 ms</p>
               </div>
               <div>
-                <p className="t-small muted">Số tệp cần khi tải model từ máy</p>
+                <p className="t-label muted">Số tệp model tải lên</p>
                 <p className="t-stat">3 tệp</p>
               </div>
               <div>
-                <p className="t-small muted">Dữ liệu ảnh gửi ra máy chủ ngoài</p>
+                <p className="t-label muted">Ảnh gửi ra ngoài</p>
                 <p className="t-stat">0 MB</p>
               </div>
             </div>
@@ -502,60 +551,129 @@ export default function App() {
           <div className="wrap">
             <div className="section-head">
               <h2 id="guide-h">
-                Quy chuẩn thùng rác.{' '}
-                <span className="muted">Tự động nhận diện nhãn tiếng Việt và tiếng Anh.</span>
+                Quy chuẩn thùng rác TachRac.{' '}
+                <span className="muted">Khớp tự động nhãn Việt và Anh.</span>
               </h2>
             </div>
 
-            <ul className="rows">
-              {WASTE_GUIDE_LIST.map((item) => (
-                <li key={item.categoryId}>
-                  <span className="rows__name tr-bin-row-label">
-                    <span
-                      className="tr-bin-dot"
-                      style={{ backgroundColor: item.binColor }}
-                      aria-hidden="true"
-                    />
-                    {item.labelVi}
-                  </span>
-                  <span className="rows__value">{item.binName}</span>
-                  <p>{item.instructions[0]}</p>
-                </li>
-              ))}
-            </ul>
+            <div className="grid grid--top">
+              <ul className="rows span-5">
+                {WASTE_GUIDE_LIST.map((item) => (
+                  <li key={item.categoryId}>
+                    <span className="rows__name tr-bin-row-label">
+                      <span
+                        className="tr-bin-dot"
+                        style={{ backgroundColor: item.binColor }}
+                        aria-hidden="true"
+                      />
+                      {item.labelVi}
+                    </span>
+                    <span className="rows__value">
+                      {item.binName.replace(/^[^(]+\(([^)]+)\)$/, '$1')}
+                    </span>
+                    <p>{item.instructions[0]}</p>
+                  </li>
+                ))}
+              </ul>
+
+              <div
+                className="span-6 start-7 tr-diagram-panel"
+                role="img"
+                aria-label="Sơ đồ ánh xạ 6 nhóm nhãn rác sang màu thùng thu gom tương ứng"
+              >
+                <p className="t-label muted">Bản đồ phân luồng nhãn Teachable Machine</p>
+                <svg viewBox="0 0 560 360" width="560" height="360" aria-hidden="true">
+                  <rect x="8" y="132" width="156" height="96" rx="12" fill="#0f0f0f" stroke="#dafa9c" strokeWidth="1.5" />
+                  <text x="86" y="175" textAnchor="middle" fill="#ffffff" fontSize="15" fontWeight="600" fontFamily="Manrope, sans-serif">Nhãn model</text>
+                  <text x="86" y="198" textAnchor="middle" fill="#dafa9c" fontSize="13" fontFamily="Manrope, sans-serif">Việt / Anh / Không dấu</text>
+
+                  {[
+                    { y: 24, label: 'Nhựa tái chế · Xanh dương', color: '#3b82f6' },
+                    { y: 80, label: 'Giấy & Carton · Vàng nhạt', color: '#eab308' },
+                    { y: 136, label: 'Thủy tinh · Xanh ngọc', color: '#14b8a6' },
+                    { y: 192, label: 'Kim loại · Xám bạc', color: '#94a3b8' },
+                    { y: 248, label: 'Rác hữu cơ · Xanh lá', color: '#22c55e' },
+                    { y: 304, label: 'Pin & Nguy hại · Đỏ', color: '#ef4444' },
+                  ].map((lane) => (
+                    <g key={lane.label}>
+                      <path
+                        d={`M164 180 C225 180, 225 ${lane.y + 20}, 280 ${lane.y + 20}`}
+                        fill="none"
+                        stroke="#3a3f3b"
+                        strokeWidth="1.5"
+                      />
+                      <rect x="280" y={lane.y} width="272" height="40" rx="8" fill="#0f0f0f" stroke="#2f3430" />
+                      <circle cx="302" cy={lane.y + 20} r="6" fill={lane.color} />
+                      <text x="320" y={lane.y + 25} fill="#ffffff" fontSize="14" fontFamily="Manrope, sans-serif">
+                        {lane.label}
+                      </text>
+                    </g>
+                  ))}
+                </svg>
+              </div>
+            </div>
           </div>
         </section>
 
         <section className="section ground-surface" id="faq" aria-labelledby="faq-h">
           <div className="wrap">
             <div className="section-head">
-              <h2 id="faq-h">Câu hỏi thường gặp</h2>
+              <h2 id="faq-h">Hỏi đáp về máy quét rác TachRac</h2>
             </div>
 
-            <div className="faq">
-              <div className="faq__item">
-                <h3>Chưa có model Teachable Machine thì thử trang web như thế nào?</h3>
-                <p>
-                  Trang web bật sẵn Chế độ Demo với 5 nhóm rác phổ biến để bạn quét thử hoặc tải ảnh lên ngay lập tức. Khi đã huấn luyện xong model trên teachablemachine.withgoogle.com, bạn chỉ cần chuyển sang tab Dán link TM hoặc Tải 3 tệp model.
-                </p>
+            <div className="grid grid--top">
+              <div className="faq span-5">
+                <div className="faq__item">
+                  <h3>Chưa có model Teachable Machine thì thử thế nào?</h3>
+                  <p>
+                    Trang web bật sẵn Chế độ Demo với 5 nhóm rác để bạn quét thử ngay, sau đó đổi sang link hoặc 3 tệp Teachable Machine bất cứ lúc nào.
+                  </p>
+                </div>
+                <div className="faq__item">
+                  <h3>Xuất model Teachable Machine định dạng nào?</h3>
+                  <p>
+                    Chọn Export Model rồi chọn TensorFlow.js: dùng Upload my model để lấy link, hoặc Download để lấy 3 tệp model.json, metadata.json và weights.bin.
+                  </p>
+                </div>
+                <div className="faq__item">
+                  <h3>Ảnh rác từ webcam có gửi lên máy chủ không?</h3>
+                  <p>
+                    Không. Toàn bộ suy luận chạy trên trình duyệt bằng TensorFlow.js, lịch sử 50 lượt chỉ lưu cục bộ trong localStorage trên máy bạn.
+                  </p>
+                </div>
+                <div className="faq__item">
+                  <h3>Đặt tên lớp rác tự do thì TachRac có hiểu không?</h3>
+                  <p>
+                    Có. Bộ ánh xạ tự bỏ dấu tiếng Việt và khớp từ khóa như nhựa, plastic, giấy, thủy tinh, kim loại, hữu cơ, pin, nguy hại.
+                  </p>
+                </div>
               </div>
-              <div className="faq__item">
-                <h3>Xuất model từ Teachable Machine theo định dạng nào là đúng?</h3>
-                <p>
-                  Trong Teachable Machine Image Project, chọn Export Model rồi chọn tab TensorFlow.js. Bạn có thể bấm Upload my model để lấy đường dẫn chia sẻ, hoặc bấm Download my model để tải về 3 tệp model.json, metadata.json và weights.bin.
-                </p>
-              </div>
-              <div className="faq__item">
-                <h3>Hình ảnh từ webcam và máy tính có bị gửi lên máy chủ không?</h3>
-                <p>
-                  Không. Toàn bộ quá trình suy luận chạy bằng TensorFlow.js ngay trong trình duyệt của bạn, và lịch sử 50 lượt gần nhất chỉ lưu trong localStorage trên thiết bị.
-                </p>
-              </div>
-              <div className="faq__item">
-                <h3>Đặt tên lớp rác tự do trong model thì hệ thống có hiểu không?</h3>
-                <p>
-                  Có. Bộ ánh xạ tự động loại bỏ dấu tiếng Việt và nhận diện từ khóa phổ biến như nhựa, plastic, giấy, carton, thủy tinh, kim loại, hữu cơ, pin, nguy hại; các nhãn đặc thù khác sẽ hiển thị hướng dẫn kiểm tra chung.
-                </p>
+
+              <div
+                className="span-6 start-7 tr-diagram-panel"
+                role="img"
+                aria-label="Hướng dẫn 3 bước xuất model TensorFlow.js từ Teachable Machine"
+              >
+                <p className="t-label muted">3 bước xuất model từ Teachable Machine</p>
+                <svg viewBox="0 0 560 320" width="560" height="320" aria-hidden="true">
+                  <rect x="8" y="16" width="544" height="84" rx="10" fill="#0f0f0f" stroke="#2f3430" />
+                  <circle cx="40" cy="58" r="16" fill="#dafa9c" />
+                  <text x="40" y="63" textAnchor="middle" fill="#0f0f0f" fontSize="14" fontWeight="700" fontFamily="Manrope, sans-serif">1</text>
+                  <text x="72" y="50" fill="#ffffff" fontSize="15" fontWeight="600" fontFamily="Manrope, sans-serif">Huấn luyện Image Project trên Teachable Machine</text>
+                  <text x="72" y="74" fill="#d4d8d4" fontSize="13" fontFamily="Manrope, sans-serif">Tạo các lớp Nhựa, Giấy, Hữu cơ, Kim loại, Pin và bấm Train Model</text>
+
+                  <rect x="8" y="118" width="544" height="84" rx="10" fill="#0f0f0f" stroke="#2f3430" />
+                  <circle cx="40" cy="160" r="16" fill="#dafa9c" />
+                  <text x="40" y="165" textAnchor="middle" fill="#0f0f0f" fontSize="14" fontWeight="700" fontFamily="Manrope, sans-serif">2</text>
+                  <text x="72" y="152" fill="#ffffff" fontSize="15" fontWeight="600" fontFamily="Manrope, sans-serif">Chọn Export Model → TensorFlow.js</text>
+                  <text x="72" y="176" fill="#d4d8d4" fontSize="13" fontFamily="Manrope, sans-serif">Upload my model để lấy link chia sẻ hoặc Download 3 tệp về máy</text>
+
+                  <rect x="8" y="220" width="544" height="84" rx="10" fill="#0f0f0f" stroke="#dafa9c" strokeWidth="1.5" />
+                  <circle cx="40" cy="262" r="16" fill="#dafa9c" />
+                  <text x="40" y="267" textAnchor="middle" fill="#0f0f0f" fontSize="14" fontWeight="700" fontFamily="Manrope, sans-serif">3</text>
+                  <text x="72" y="254" fill="#ffffff" fontSize="15" fontWeight="600" fontFamily="Manrope, sans-serif">Nạp vào TachRac và quét trực tiếp</text>
+                  <text x="72" y="278" fill="#dafa9c" fontSize="13" fontFamily="Manrope, sans-serif">Dán link hoặc chọn đủ model.json, metadata.json, weights.bin</text>
+                </svg>
               </div>
             </div>
           </div>
