@@ -605,15 +605,12 @@ main > section.tr-scanner-page {
   --fx-ink: var(--ground-ink);
   --fx-accent: var(--ground-accent);
 }
-#bin-guide .rows > li {
-  padding-block: 10px;
-}
-
 #ai-mistakes .section-head {
   margin-bottom: var(--s-5);
 }
 #ai-mistakes .rows > li {
-  padding-block: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
 }
 @media (max-width: 639px) {
   main > section#ai-mistakes,
@@ -1167,6 +1164,138 @@ main > section.tr-scanner-page {
   }
 }
 
+/* Clear focus highlights (keyboard :focus-visible + pointer hover focus) */
+:is(a, button, input, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px color-mix(in oklab, var(--action) 22%, transparent);
+}
+.tr-win :is(a, button, input):focus-visible {
+  outline: 2px solid #17673f;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgb(23 103 63 / 0.18);
+}
+
+.tr-script-frame {
+  transition:
+    border-color 180ms var(--tr-ease-out),
+    box-shadow 180ms var(--tr-ease-out),
+    transform 160ms var(--tr-ease-out);
+}
+.tr-script-frame:focus-visible {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px rgb(218 250 156 / 0.45),
+    0 16px 36px -18px rgb(218 250 156 / 0.42);
+}
+
+.btn--primary:focus-visible,
+.btn--secondary:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--action),
+    0 0 22px -4px color-mix(in oklab, var(--action) 55%, transparent);
+}
+
+.tr-input {
+  transition:
+    border-color 160ms var(--tr-ease-out),
+    box-shadow 160ms var(--tr-ease-out);
+}
+.tr-input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 24%, transparent);
+}
+
+.tr-stage-panel:focus-within {
+  border-color: color-mix(in oklab, var(--accent) 45%, var(--line));
+}
+
+.grid > .card,
+#ai-mistakes .rows > li {
+  transition:
+    transform 180ms var(--tr-ease-out),
+    opacity 180ms var(--tr-ease-out),
+    border-color 180ms var(--tr-ease-out),
+    background-color 180ms var(--tr-ease-out),
+    box-shadow 180ms var(--tr-ease-out);
+}
+
+.tr-win__row--btn {
+  transition:
+    opacity 160ms var(--tr-ease-out),
+    background-color 150ms var(--tr-ease-out),
+    box-shadow 150ms var(--tr-ease-out),
+    transform 140ms var(--tr-ease-out);
+}
+.tr-win__row--btn.is-selected {
+  background: #ecf7df;
+  box-shadow: inset 3px 0 0 #17673f;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tr-script-frame:hover {
+    border-color: rgb(218 250 156 / 0.56);
+    box-shadow:
+      0 0 0 1px rgb(218 250 156 / 0.28),
+      0 14px 36px -18px rgb(218 250 156 / 0.42);
+  }
+  .btn--primary:hover {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--action) 26%, transparent);
+  }
+  .btn--secondary:hover {
+    border-color: color-mix(in oklab, var(--accent) 60%, transparent);
+  }
+  .tr-tab:hover {
+    transform: translateY(-1px);
+  }
+  .tr-label-chip:hover {
+    border-color: color-mix(in oklab, var(--accent) 55%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 16%, transparent);
+  }
+  .grid:has(> .card:is(:hover, :focus-within)) > .card:not(:hover, :focus-within) {
+    opacity: 0.64;
+  }
+  .grid > .card:is(:hover, :focus-within) {
+    transform: translateY(-3px);
+    border-color: color-mix(in oklab, var(--accent) 55%, transparent);
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--accent) 26%, transparent),
+      0 18px 38px -18px rgb(0 0 0 / 0.72);
+  }
+  #ai-mistakes .rows:has(> li:hover) > li:not(:hover) {
+    opacity: 0.62;
+  }
+  #ai-mistakes .rows > li:hover {
+    transform: translateX(4px);
+    background: color-mix(in oklab, var(--accent) 7%, var(--surface));
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .tr-win__rows:has(> .tr-win__row--btn:is(:hover, :focus-visible)) > .tr-win__row--btn:not(:hover, :focus-visible) {
+    opacity: 0.64;
+  }
+  .tr-win__row--btn:is(:hover, :focus-visible) {
+    transform: translateX(3px);
+    background: #eef7e3;
+    box-shadow: inset 3px 0 0 #17673f;
+  }
+  .tr-win__navbtn:is(:hover, :focus-visible) {
+    transform: translateX(2px);
+    background: rgb(23 103 63 / 0.08);
+    color: #141816;
+  }
+  .tr-win__navbtn:is(:hover, :focus-visible) i {
+    opacity: 0.85;
+    background: #17673f;
+  }
+  .tr-win__pill--btn:is(:hover, :focus-visible):not(:disabled) {
+    background: #dafa9c;
+    color: #141816;
+    transform: translateY(-1px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tr-px-glint {
     display: none;
@@ -1181,9 +1310,15 @@ main > section.tr-scanner-page {
   .tr-scan-beam {
     display: none;
   }
+  .tr-tab:hover,
   .tr-tab:active,
   .tr-dropzone.is-drag,
-  .tr-label-chip:hover {
+  .tr-label-chip:hover,
+  .grid > .card:is(:hover, :focus-within),
+  #ai-mistakes .rows > li:hover,
+  .tr-win__row--btn:is(:hover, :focus-visible),
+  .tr-win__navbtn:is(:hover, :focus-visible),
+  .tr-win__pill--btn:is(:hover, :focus-visible) {
     transform: none;
   }
   .tr-bar-fill {

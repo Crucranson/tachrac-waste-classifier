@@ -337,8 +337,17 @@ export function TachRacScriptReveal() {
     <div className="tr-script-stage">
       <div
         className="tr-script-frame"
+        role="button"
+        tabIndex={0}
         onClick={replay}
-        title="Nhấn để phát lại hiệu ứng chữ pixel TachRac"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            replay();
+          }
+        }}
+        title="Nhấn để phát lại hiệu ứng pixel TachRac"
+        aria-label="Phát lại hiệu ứng pixel TachRac"
       >
         <div className="tr-script-cells" aria-hidden="true" />
         <div className="tr-script-glints" aria-hidden="true">
