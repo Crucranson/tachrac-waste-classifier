@@ -160,6 +160,7 @@ export default function ScannerPage() {
                 <div
                   className="tr-control-block tr-surface-card"
                   data-glow="edge-glow"
+                  data-glow-params='{"radius":20,"idle":0.25}'
                   tabIndex={-1}
                 >
                   <div className="tr-block-head">

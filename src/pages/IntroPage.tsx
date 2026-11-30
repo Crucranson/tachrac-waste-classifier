@@ -74,6 +74,7 @@ export default function IntroPage() {
                     key={step.id}
                     className="card span-4"
                     data-glow="edge-glow"
+                    data-glow-params='{"radius":20,"idle":0.25}'
                     tabIndex={0}
                   >
                     <Icon size={20} className="tr-card-icon" aria-hidden="true" />
@@ -123,6 +124,7 @@ export default function IntroPage() {
                     key={member.id}
                     className="card span-3"
                     data-glow="edge-glow"
+                    data-glow-params='{"radius":20,"idle":0.25}'
                     tabIndex={0}
                   >
                     <Icon size={20} className="tr-card-icon" aria-hidden="true" />

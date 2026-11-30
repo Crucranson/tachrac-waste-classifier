@@ -114,33 +114,27 @@ export function createFocusGlowTracker<T>(
   };
 }
 
+interface FxController {
+  destroy: () => void;
+}
+
+interface FxRuntime {
+  load: (id: string) => Promise<unknown>;
+  mount: (
+    el: HTMLElement,
+    effect: string,
+    opts?: { palette?: unknown; params?: Record<string, unknown>; seed?: number }
+  ) => Promise<FxController>;
+  readPalette: (el: HTMLElement) => unknown;
+  get: (el: HTMLElement) => FxController | null;
+}
+
 const GLOW_SELECTOR = '[data-glow="edge-glow"]';
 const INPUT_SELECTOR = 'input, textarea, select';
 const initializedDocs = new WeakSet<Document>();
 
-function ensureGlowLayer(el: HTMLElement): void {
+function markGlowHost(el: HTMLElement): void {
   el.dataset.focusGlow = '1';
-  for (const child of el.children) {
-    if (child.classList.contains('tr-glow-layer')) {
-      return;
-    }
-  }
-  const layer = el.ownerDocument.createElement('span');
-  layer.className = 'tr-glow-layer';
-  layer.setAttribute('aria-hidden', 'true');
-
-  const ring = el.ownerDocument.createElement('span');
-  ring.className = 'tr-glow-ring';
-
-  const spin = el.ownerDocument.createElement('span');
-  spin.className = 'tr-glow-ring__spin';
-  ring.appendChild(spin);
-
-  const wash = el.ownerDocument.createElement('span');
-  wash.className = 'tr-glow-wash';
-
-  layer.append(ring, wash);
-  el.appendChild(layer);
 }
 
 function findGlowHost(node: EventTarget | Element | null): HTMLElement | null {
@@ -151,8 +145,20 @@ function findGlowHost(node: EventTarget | Element | null): HTMLElement | null {
   return host instanceof HTMLElement ? host : null;
 }
 
+function parseGlowParams(raw: string | undefined): Record<string, unknown> {
+  if (!raw) {
+    return { radius: 20, idle: 0.25 };
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : { radius: 20, idle: 0.25 };
+  } catch {
+    return { radius: 20, idle: 0.25 };
+  }
+}
+
 /**
- * Attaches focus-only gradient border behavior (`1.5s` fade-out on blur/leave)
+ * Attaches focus-only WebGL `edge-glow` behavior (`1.5s` fade-out on blur/leave)
  * to all current and future `[data-glow="edge-glow"]` elements in the document.
  */
 export function initFocusGlow(root: ParentNode = document): () => void {
@@ -162,24 +168,81 @@ export function initFocusGlow(root: ParentNode = document): () => void {
   }
   initializedDocs.add(doc);
 
+  const win = doc.defaultView as (Window & { __tpGlMax?: number }) | null;
+  if (win) {
+    win.__tpGlMax = Math.max(win.__tpGlMax ?? 0, 12);
+  }
+
+  let fxPromise: Promise<FxRuntime | null> | null = null;
+  let fxInstance: FxRuntime | null = null;
+  const mounting = new WeakSet<HTMLElement>();
+
+  const loadFx = (): Promise<FxRuntime | null> => {
+    if (!fxPromise) {
+      const fxUrl = new URL('assets/effects/fx.js', doc.baseURI).href;
+      fxPromise = import(/* @vite-ignore */ fxUrl)
+        .then((mod) => {
+          const runtime = (mod.default ?? mod) as FxRuntime;
+          fxInstance = runtime;
+          void runtime.load('edge-glow').catch(() => {});
+          return runtime;
+        })
+        .catch(() => null);
+    }
+    return fxPromise;
+  };
+
+  void loadFx();
+
   const tracker = createFocusGlowTracker<HTMLElement>({
     fadeOutMs: GLOW_FADEOUT_MS,
     onStateChange: (el, state) => {
       if (state === 'idle') {
         delete el.dataset.glowState;
+        fxInstance?.get(el)?.destroy();
+      } else if (state === 'fading') {
+        el.dataset.glowState = 'fading';
       } else {
-        el.dataset.glowState = state;
+        el.dataset.glowState = 'active';
+        void mountOriginalEdgeGlow(el);
       }
     },
   });
 
+  const mountOriginalEdgeGlow = async (el: HTMLElement): Promise<void> => {
+    const fx = await loadFx();
+    if (!fx || !el.isConnected) return;
+    if (tracker.getState(el) === 'idle') {
+      fx.get(el)?.destroy();
+      return;
+    }
+    if (fx.get(el) || mounting.has(el)) {
+      return;
+    }
+    mounting.add(el);
+    try {
+      const controller = await fx.mount(el, el.dataset.glow || 'edge-glow', {
+        palette: fx.readPalette(el),
+        params: parseGlowParams(el.dataset.glowParams),
+        seed: 2,
+      });
+      if (!el.isConnected || tracker.getState(el) === 'idle') {
+        controller.destroy();
+      }
+    } catch (e) {
+      console.warn('focusGlow: mount', e);
+    } finally {
+      mounting.delete(el);
+    }
+  };
+
   const scan = (node: ParentNode) => {
     if (node instanceof HTMLElement && node.matches(GLOW_SELECTOR)) {
-      ensureGlowLayer(node);
+      markGlowHost(node);
     }
     node.querySelectorAll(GLOW_SELECTOR).forEach((el) => {
       if (el instanceof HTMLElement) {
-        ensureGlowLayer(el);
+        markGlowHost(el);
       }
     });
   };
@@ -201,7 +264,7 @@ export function initFocusGlow(root: ParentNode = document): () => void {
     cancelFocusOutTimer();
     const el = findGlowHost(e.target);
     if (el) {
-      ensureGlowLayer(el);
+      markGlowHost(el);
       focusedEl = el;
       tracker.activate(el);
     } else if (focusedEl) {
@@ -228,7 +291,7 @@ export function initFocusGlow(root: ParentNode = document): () => void {
         focusedEl = nowFocused;
       }
       if (nowFocused) {
-        ensureGlowLayer(nowFocused);
+        markGlowHost(nowFocused);
         tracker.activate(nowFocused);
       }
     }, 0);
@@ -247,12 +310,11 @@ export function initFocusGlow(root: ParentNode = document): () => void {
     }
 
     if (!el) return;
-    ensureGlowLayer(el);
+    markGlowHost(el);
 
     if (focusedEl && focusedEl !== el) {
       const active = doc.activeElement;
       if (active instanceof HTMLElement && active.matches(INPUT_SELECTOR)) {
-        // Preserve active form input focus rather than stealing glow on passive hover
         return;
       }
       if (active instanceof HTMLElement && focusedEl.contains(active)) {
@@ -290,6 +352,7 @@ export function initFocusGlow(root: ParentNode = document): () => void {
       if (hoveredEl === el) hoveredEl = null;
       if (focusedEl === el) focusedEl = null;
       tracker.forget(el);
+      fxInstance?.get(el)?.destroy?.();
     };
     if (node instanceof HTMLElement && node.matches(GLOW_SELECTOR)) {
       cleanupEl(node);
@@ -331,6 +394,11 @@ export function initFocusGlow(root: ParentNode = document): () => void {
     doc.removeEventListener('pointerout', onPointerOut);
     doc.removeEventListener('keydown', onKeyDown);
     tracker.clearAll();
+    doc.querySelectorAll(GLOW_SELECTOR).forEach((el) => {
+      if (el instanceof HTMLElement) {
+        fxInstance?.get(el)?.destroy?.();
+      }
+    });
     initializedDocs.delete(doc);
   };
 }

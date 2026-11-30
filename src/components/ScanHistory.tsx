@@ -14,6 +14,7 @@ export function ScanHistory({ records, onClear }: ScanHistoryProps) {
       <div
         className="tr-control-block tr-surface-card"
         data-glow="edge-glow"
+        data-glow-params='{"radius":20,"idle":0.25}'
         tabIndex={0}
       >
         <div className="tr-block-head">
@@ -34,6 +35,7 @@ export function ScanHistory({ records, onClear }: ScanHistoryProps) {
     <div
       className="tr-control-block tr-surface-card"
       data-glow="edge-glow"
+      data-glow-params='{"radius":20,"idle":0.25}'
       tabIndex={-1}
     >
       <div className="tr-block-head">

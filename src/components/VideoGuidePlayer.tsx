@@ -423,7 +423,7 @@ export function VideoGuidePlayer() {
         </div>
 
         {!builtinVideoUrl ? (
-          <div className="tr-video-controls" data-glow="edge-glow" tabIndex={-1}>
+          <div className="tr-video-controls">
             <div className="btn-row">
               <button
                 type="button"
