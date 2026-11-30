@@ -14,6 +14,7 @@ import { AI_MISTAKES } from '../data/aiLimitations';
 import { TEAM_MEMBERS } from '../data/teamMembers';
 import { SiteHeader } from '../components/SiteHeader';
 import { SiteFooter } from '../components/SiteFooter';
+import { TachRacScriptReveal } from '../components/TachRacScriptReveal';
 import { initTasteKit } from '../lib/initTasteKit';
 
 const USAGE_ICONS = [ScanSearch, Ruler, Lightbulb];
@@ -29,13 +30,14 @@ export default function IntroPage() {
       <SiteHeader currentPage="intro" />
 
       <main id="top">
-        <section className="hero hero--collage" data-enter aria-labelledby="hero-h">
+        <section className="hero hero--collage tr-welcome-hero" data-enter aria-labelledby="hero-h">
           <div className="wrap">
             <div className="hero-text grid hero__grid">
               <div className="hero__text span-5">
-                <h1 id="hero-h">TachRac: AI phân loại rác trên trình duyệt</h1>
+                <TachRacScriptReveal />
+                <h1 id="hero-h">Phân loại rác tức thì ngay trên trình duyệt</h1>
                 <p className="hero__lead">
-                  TachRac dùng Teachable Machine phân loại rác qua webcam hoặc ảnh tải lên, dành cho sinh viên và hộ gia đình (0 MB gửi ra ngoài).
+                  Nhận diện qua webcam hoặc ảnh tải lên bằng Teachable Machine, gợi ý đúng 6 nhóm thùng rác với 0 MB dữ liệu gửi ra ngoài.
                 </p>
                 <div className="btn-row">
                   <a className="btn btn--primary" href="scanner.html">
@@ -46,7 +48,7 @@ export default function IntroPage() {
                   </a>
                 </div>
                 <p className="hero__proof">
-                  Đồ án 2 CSC00004 · Tách riêng trang giới thiệu và trang quét trực tiếp.
+                  Đồ án 2 CSC00004 · Tách riêng trang chào mừng & máy quét.
                 </p>
               </div>
 
@@ -112,45 +114,60 @@ export default function IntroPage() {
                       <div className="tr-win__rows">
                         <div className="tr-win__row">
                           <span className="tr-win__dot" style={{ background: '#3b82f6' }} />
-                          <div>
+                          <div className="tr-win__item">
                             <b>Chai nhựa PET</b>
                             <small>Thùng tái chế · Xanh dương</small>
+                            <span className="tr-win__meter" aria-hidden="true">
+                              <i style={{ transform: 'scaleX(0.94)', background: '#3b82f6' }} />
+                            </span>
                           </div>
                           <span className="tr-win__num">94%</span>
                           <span className="tr-win__chip">Đoán chuẩn</span>
                         </div>
                         <div className="tr-win__row">
                           <span className="tr-win__dot" style={{ background: '#22c55e' }} />
-                          <div>
+                          <div className="tr-win__item">
                             <b>Vỏ trái cây hữu cơ</b>
                             <small>Thùng hữu cơ · Xanh lá</small>
+                            <span className="tr-win__meter" aria-hidden="true">
+                              <i style={{ transform: 'scaleX(0.89)', background: '#22c55e' }} />
+                            </span>
                           </div>
                           <span className="tr-win__num">89%</span>
                           <span className="tr-win__chip">Đoán chuẩn</span>
                         </div>
                         <div className="tr-win__row">
                           <span className="tr-win__dot" style={{ background: '#eab308' }} />
-                          <div>
+                          <div className="tr-win__item">
                             <b>Bìa carton gấp phẳng</b>
                             <small>Thùng giấy · Vàng nhạt</small>
+                            <span className="tr-win__meter" aria-hidden="true">
+                              <i style={{ transform: 'scaleX(0.91)', background: '#eab308' }} />
+                            </span>
                           </div>
                           <span className="tr-win__num">91%</span>
                           <span className="tr-win__chip">Đoán chuẩn</span>
                         </div>
                         <div className="tr-win__row">
                           <span className="tr-win__dot" style={{ background: '#ef4444' }} />
-                          <div>
+                          <div className="tr-win__item">
                             <b>Pin tiểu cũ</b>
                             <small>Thu gom nguy hại · Đỏ</small>
+                            <span className="tr-win__meter" aria-hidden="true">
+                              <i style={{ transform: 'scaleX(0.54)', background: '#ef4444' }} />
+                            </span>
                           </div>
                           <span className="tr-win__num">54%</span>
                           <span className="tr-win__chip tr-win__chip--warn">Thiếu sáng</span>
                         </div>
                         <div className="tr-win__row">
                           <span className="tr-win__dot" style={{ background: '#94a3b8' }} />
-                          <div>
+                          <div className="tr-win__item">
                             <b>Vỏ lon nhôm</b>
                             <small>Thùng kim loại · Xám bạc</small>
+                            <span className="tr-win__meter" aria-hidden="true">
+                              <i style={{ transform: 'scaleX(0.87)', background: '#64748b' }} />
+                            </span>
                           </div>
                           <span className="tr-win__num">87%</span>
                           <span className="tr-win__chip">Đoán chuẩn</span>
