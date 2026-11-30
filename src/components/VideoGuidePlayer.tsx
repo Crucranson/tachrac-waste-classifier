@@ -44,6 +44,16 @@ const TOTAL_DURATION_SEC = 24;
 const W = 720;
 const H = 405;
 
+export function clampVideoTime(timeSec: number): number {
+  if (!Number.isFinite(timeSec)) return 0;
+  return Math.min(TOTAL_DURATION_SEC, Math.max(0, timeSec));
+}
+
+export function getChapterIndex(timeSec: number): number {
+  const safeTime = clampVideoTime(timeSec);
+  return Math.min(CHAPTERS.length - 1, Math.max(0, Math.floor(safeTime / 6)));
+}
+
 function formatTime(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
   const mm = String(Math.floor(s / 60)).padStart(2, '0');
@@ -63,9 +73,10 @@ function drawRoundedRect(
   ctx.roundRect(x, y, w, h, r);
 }
 
-function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number) {
-  const chapterIndex = Math.min(3, Math.floor(timeSec / 6));
-  const localT = (timeSec % 6) / 6;
+export function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number) {
+  const safeTime = clampVideoTime(timeSec);
+  const chapterIndex = getChapterIndex(safeTime);
+  const localT = (safeTime % 6) / 6;
 
   // Background stage
   ctx.fillStyle = '#0d100e';
@@ -98,7 +109,7 @@ function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number) {
   ctx.fillStyle = '#8f9690';
   ctx.font = '500 13px "JetBrains Mono", monospace';
   ctx.textAlign = 'right';
-  ctx.fillText(`${formatTime(timeSec)} / ${formatTime(TOTAL_DURATION_SEC)}`, W - 28, 42);
+  ctx.fillText(`${formatTime(safeTime)} / ${formatTime(TOTAL_DURATION_SEC)}`, W - 28, 42);
   ctx.textAlign = 'left';
 
   if (chapterIndex === 0) {
@@ -320,12 +331,13 @@ function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number) {
   }
 
   // Bottom subtitle strip inside video
+  const caption = (CHAPTERS[chapterIndex] ?? CHAPTERS[0]).caption;
   ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
   ctx.fillRect(0, H - 46, W, 46);
   ctx.fillStyle = '#ffffff';
   ctx.font = '500 14px Manrope, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(CHAPTERS[chapterIndex].caption, W / 2, H - 18);
+  ctx.fillText(caption, W / 2, H - 18);
   ctx.textAlign = 'left';
 }
 
@@ -338,7 +350,7 @@ export function VideoGuidePlayer() {
   const [currentTime, setCurrentTime] = useState(0);
   const [speed, setSpeed] = useState<1 | 1.5 | 2>(1);
 
-  const activeChapterIndex = Math.min(3, Math.floor(currentTime / 6));
+  const activeChapterIndex = getChapterIndex(currentTime);
 
   useEffect(() => {
     if (builtinVideoUrl) return;
@@ -362,13 +374,19 @@ export function VideoGuidePlayer() {
     }
 
     let rafId = 0;
-    let lastNow = performance.now();
+    let lastNow: number | null = null;
 
     const tick = (now: number) => {
-      const dt = (now - lastNow) / 1000;
+      if (lastNow === null) {
+        lastNow = now;
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
       setCurrentTime((prev) => {
-        const next = prev + dt * speed;
+        const safePrev = clampVideoTime(prev);
+        const next = safePrev + dt * speed;
         return next >= TOTAL_DURATION_SEC ? 0 : next;
       });
       rafId = requestAnimationFrame(tick);
@@ -445,7 +463,7 @@ export function VideoGuidePlayer() {
                 step={0.1}
                 value={currentTime}
                 aria-label="Tua tiến độ video hướng dẫn"
-                onChange={(e) => setCurrentTime(Number(e.target.value))}
+                onChange={(e) => setCurrentTime(clampVideoTime(Number(e.target.value)))}
               />
               <span className="mono t-label muted">{formatTime(TOTAL_DURATION_SEC)}</span>
             </div>
