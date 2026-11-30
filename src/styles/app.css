@@ -48,11 +48,46 @@ footer.footer--statement {
   }
 }
 .tr-script-canvas {
+  position: relative;
+  z-index: 2;
   display: block;
   width: 100%;
   max-width: 500px;
   height: auto;
   aspect-ratio: 500 / 144;
+}
+/* kryo.to-inspired cell-grid mask + radial clearer scrim around the script center */
+.tr-script-cells {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: rgb(218 250 156 / 0.05);
+  mask-image:
+    repeating-linear-gradient(0deg, #000 0 3px, transparent 3px 4px),
+    repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 4px),
+    radial-gradient(ellipse 68% 68% at 50% 54%, transparent 28%, rgb(0 0 0 / 0.8) 100%);
+  mask-composite: intersect;
+}
+.tr-script-glints {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.tr-px-glint {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: var(--accent);
+  opacity: 0;
+  animation: trPxGlint 5.5s step-end infinite;
+}
+.tr-px-icon {
+  width: 12px;
+  height: 12px;
+  color: var(--accent);
+  flex: none;
 }
 .tr-script-meta {
   display: flex;
@@ -964,7 +999,22 @@ main > section.tr-scanner-page {
   }
 }
 
+@keyframes trPxGlint {
+  0% {
+    opacity: 0.72;
+  }
+  2.8% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .tr-px-glint {
+    display: none;
+  }
   .tr-note {
     animation: trFadeIn 220ms var(--tr-ease-out) both;
   }

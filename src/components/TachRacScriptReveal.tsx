@@ -19,6 +19,13 @@ interface RisingSquare {
   color: string;
 }
 
+interface GridCell {
+  x: number;
+  y: number;
+  threshold: number;
+  color: string;
+}
+
 const LOGICAL_WIDTH = 500;
 const LOGICAL_HEIGHT = 144;
 const REVEAL_DURATION_MS = 2400;
@@ -32,9 +39,24 @@ function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 }
 
+/** Deterministic pseudo-random value in [0, 1) for stable pixel-appear ordering */
+function hashCell(x: number, y: number): number {
+  const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+function getSteppedCellSize(eased: number): number {
+  if (eased < 0.24) return 12;
+  if (eased < 0.46) return 8;
+  if (eased < 0.68) return 5;
+  if (eased < 0.86) return 3;
+  return 1;
+}
+
 function buildSharpScriptCanvas(dpr: number): {
   canvas: HTMLCanvasElement;
   points: SamplePoint[];
+  tiers: Map<number, GridCell[]>;
 } {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(LOGICAL_WIDTH * dpr);
@@ -42,13 +64,12 @@ function buildSharpScriptCanvas(dpr: number): {
 
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    return { canvas, points: [] };
+    return { canvas, points: [], tiers: new Map() };
   }
 
   ctx.save();
   ctx.scale(dpr, dpr);
 
-  // Use calligraphic cursive ("chữ thảo") centered cleanly with headroom for rising squares
   ctx.font = '700 102px "Dancing Script", "Brush Script MT", "Segoe Script", cursive';
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'center';
@@ -67,7 +88,6 @@ function buildSharpScriptCanvas(dpr: number): {
   ctx.fillStyle = grad;
   ctx.fillText(text, centerX, baselineY);
 
-  // Subtle decorative calligraphic underline flourish
   ctx.shadowBlur = 8;
   ctx.strokeStyle = 'rgba(218, 250, 156, 0.72)';
   ctx.lineWidth = 2.4;
@@ -86,12 +106,11 @@ function buildSharpScriptCanvas(dpr: number): {
 
   ctx.restore();
 
-  // Sample opaque pixels along the cursive glyph strokes for spawning rising squares
-  const points: SamplePoint[] = [];
   const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-  const step = Math.max(3, Math.round(4 * dpr));
-  for (let py = 0; py < canvas.height; py += step) {
-    for (let px = 0; px < canvas.width; px += step) {
+  const points: SamplePoint[] = [];
+  const sampleStep = Math.max(3, Math.round(4 * dpr));
+  for (let py = 0; py < canvas.height; py += sampleStep) {
+    for (let px = 0; px < canvas.width; px += sampleStep) {
       const alpha = imgData[(py * canvas.width + px) * 4 + 3];
       if (alpha > 110) {
         points.push({ x: px / dpr, y: py / dpr });
@@ -99,8 +118,43 @@ function buildSharpScriptCanvas(dpr: number): {
     }
   }
 
-  return { canvas, points };
+  // Pre-build kryo.to-inspired discrete pixel cell tiers (0.84 fill + 0.16 grid gap)
+  const tiers = new Map<number, GridCell[]>();
+  for (const size of [12, 8, 5, 3]) {
+    const cells: GridCell[] = [];
+    for (let ly = 0; ly < LOGICAL_HEIGHT; ly += size) {
+      for (let lx = 0; lx < LOGICAL_WIDTH; lx += size) {
+        const sx = Math.min(canvas.width - 1, Math.round((lx + size * 0.5) * dpr));
+        const sy = Math.min(canvas.height - 1, Math.round((ly + size * 0.5) * dpr));
+        const idx = (sy * canvas.width + sx) * 4;
+        if (imgData[idx + 3] > 65) {
+          // Sweep lightly left-to-right + staggered scatter threshold (0.04..0.72)
+          const sweep = (lx / LOGICAL_WIDTH) * 0.34;
+          const jitter = hashCell(lx, ly) * 0.38;
+          const color = SQUARE_COLORS[Math.floor(hashCell(ly, lx) * SQUARE_COLORS.length)];
+          cells.push({
+            x: lx,
+            y: ly,
+            threshold: sweep + jitter,
+            color,
+          });
+        }
+      }
+    }
+    tiers.set(size, cells);
+  }
+
+  return { canvas, points, tiers };
 }
+
+const PERIPHERAL_GLINTS = [
+  { left: '6%', top: '18%', delay: '0.2s' },
+  { left: '14%', top: '76%', delay: '1.1s' },
+  { left: '84%', top: '20%', delay: '2.0s' },
+  { left: '92%', top: '68%', delay: '2.9s' },
+  { left: '72%', top: '14%', delay: '3.7s' },
+  { left: '26%', top: '15%', delay: '4.4s' },
+];
 
 export function TachRacScriptReveal() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -134,9 +188,7 @@ export function TachRacScriptReveal() {
     const runAnimation = () => {
       if (cancelled) return;
 
-      const { canvas: sharpCanvas, points } = buildSharpScriptCanvas(dpr);
-      const lowResCanvas = document.createElement('canvas');
-      const lowResCtx = lowResCanvas.getContext('2d');
+      const { canvas: sharpCanvas, points, tiers } = buildSharpScriptCanvas(dpr);
 
       if (reducedMotion || isHeadlessShot) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -156,20 +208,19 @@ export function TachRacScriptReveal() {
           squares.push({
             x: pt.x + (Math.random() - 0.5) * 6,
             y: pt.y + (Math.random() - 0.5) * 4,
-            vx: (Math.random() - 0.5) * 0.35,
-            vy: -(0.65 + Math.random() * 1.25 + boostUp),
-            size: Math.floor(3 + Math.random() * 6),
-            alpha: 0.72 + Math.random() * 0.28,
+            vx: (Math.random() - 0.5) * 0.3,
+            vy: -(0.65 + Math.random() * 1.2 + boostUp),
+            size: Math.floor(3 + Math.random() * 5),
+            alpha: 0.78 + Math.random() * 0.22,
             age: 0,
-            maxAge: 950 + Math.random() * 900,
+            maxAge: 950 + Math.random() * 850,
             seed: Math.random() * Math.PI * 2,
             color: SQUARE_COLORS[Math.floor(Math.random() * SQUARE_COLORS.length)],
           });
         }
       };
 
-      // Seed an initial cluster of pixelated squares detaching as reveal starts
-      spawnSquare(22, 0.2);
+      spawnSquare(20, 0.2);
 
       let prevTime = performance.now();
 
@@ -183,58 +234,56 @@ export function TachRacScriptReveal() {
         const linear = clamp(elapsed / REVEAL_DURATION_MS, 0, 1);
         const eased = easeOutCubic(linear);
 
-        // 1. Clear logical space
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        // 2. Draw pixelated + blurred transition layer
-        const blockSize = Math.max(1, Math.round(22 * Math.pow(1 - eased, 1.4)));
-        const blurPx = (1 - eased) * 6.5;
-        const pixelOpacity = linear < 1 ? clamp(1 - Math.max(0, eased - 0.55) / 0.45, 0.08, 1) : 0;
+        // 1. Stepped crispEdges pixel-appear layer (0.14 / 0.45 / 1.0 kryo.to opacity tiers)
+        const cellSize = getSteppedCellSize(eased);
+        const mosaicCells = tiers.get(cellSize);
+        const mosaicAlpha =
+          linear < 1 ? clamp(1 - Math.max(0, eased - 0.58) / 0.42, 0, 1) : 0;
 
-        if (pixelOpacity > 0.01 && lowResCtx) {
-          const lowW = Math.max(18, Math.ceil(LOGICAL_WIDTH / blockSize));
-          const lowH = Math.max(8, Math.ceil(LOGICAL_HEIGHT / blockSize));
-          if (lowResCanvas.width !== lowW || lowResCanvas.height !== lowH) {
-            lowResCanvas.width = lowW;
-            lowResCanvas.height = lowH;
-          }
-          lowResCtx.clearRect(0, 0, lowW, lowH);
-          lowResCtx.drawImage(sharpCanvas, 0, 0, lowW, lowH);
-
+        if (mosaicCells && mosaicAlpha > 0.01) {
+          const innerSize = Math.max(1, Math.round(cellSize * 0.84));
           ctx.save();
-          ctx.globalAlpha = pixelOpacity * (0.38 + eased * 0.62);
-          ctx.imageSmoothingEnabled = false;
-          if (blurPx > 0.25 && 'filter' in ctx) {
-            ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+          ctx.scale(dpr, dpr);
+          for (let i = 0; i < mosaicCells.length; i++) {
+            const cell = mosaicCells[i];
+            const delta = eased - cell.threshold;
+            if (delta < 0) continue;
+
+            // Discrete 3-step kryo.to opacity tiers: 0.14 -> 0.45 -> 1.0
+            const tierAlpha = delta < 0.1 ? 0.14 : delta < 0.22 ? 0.45 : 1;
+            ctx.globalAlpha = tierAlpha * mosaicAlpha;
+            ctx.fillStyle = cell.color;
+            ctx.fillRect(cell.x, cell.y, innerSize, innerSize);
           }
-          ctx.drawImage(lowResCanvas, 0, 0, canvas.width, canvas.height);
           ctx.restore();
         }
 
-        // 3. Crossfade sharp crisp cursive TachRac into focus
-        const sharpAlpha = clamp((eased - 0.34) / 0.66, 0, 1);
+        // 2. Clearer crossfade into crystal-sharp TachRac script
+        const sharpAlpha = clamp((eased - 0.46) / 0.54, 0, 1);
         if (sharpAlpha > 0) {
           ctx.save();
           ctx.globalAlpha = sharpAlpha;
-          if (eased < 0.96 && 'filter' in ctx) {
-            const settleBlur = (1 - sharpAlpha) * 2.5;
-            if (settleBlur > 0.15) {
-              ctx.filter = `blur(${settleBlur.toFixed(1)}px)`;
+          if (eased < 0.94 && 'filter' in ctx) {
+            const haloBlur = (1 - sharpAlpha) * 3;
+            if (haloBlur > 0.15) {
+              ctx.filter = `blur(${haloBlur.toFixed(1)}px)`;
             }
           }
           ctx.drawImage(sharpCanvas, 0, 0);
           ctx.restore();
         }
 
-        // 4. Emit rising pixel squares during pixel-to-clear transformation
+        // 3. Emit crisp small pixel squares rising upward from the strokes
         if (elapsed < REVEAL_DURATION_MS * 0.95 && now - lastEmit >= 45) {
           lastEmit = now;
-          const batch = eased < 0.65 ? 3 : 2;
+          const batch = eased < 0.62 ? 3 : 2;
           spawnSquare(batch, (1 - eased) * 0.35);
         }
 
-        // 5. Update and draw crisp rising small squares
+        // 4. Render rising pixel squares cleanly aligned to integer pixel grid
         ctx.save();
         ctx.scale(dpr, dpr);
         for (let i = squares.length - 1; i >= 0; i--) {
@@ -245,12 +294,12 @@ export function TachRacScriptReveal() {
             continue;
           }
           const stepScale = dt / 16.67;
-          sq.x += (sq.vx + Math.sin(sq.age * 0.005 + sq.seed) * 0.22) * stepScale;
+          sq.x += (sq.vx + Math.sin(sq.age * 0.005 + sq.seed) * 0.2) * stepScale;
           sq.y += sq.vy * stepScale;
 
           const lifePct = sq.age / sq.maxAge;
-          const fadeIn = clamp(lifePct / 0.15, 0, 1);
-          const fadeOut = clamp((1 - lifePct) / 0.45, 0, 1);
+          const fadeIn = clamp(lifePct / 0.12, 0, 1);
+          const fadeOut = clamp((1 - lifePct) / 0.42, 0, 1);
 
           ctx.globalAlpha = sq.alpha * fadeIn * fadeOut;
           ctx.fillStyle = sq.color;
@@ -272,11 +321,11 @@ export function TachRacScriptReveal() {
       if (document.fonts?.load) {
         try {
           await Promise.race([
-            document.fonts.load('700 94px "Dancing Script"'),
+            document.fonts.load('700 102px "Dancing Script"'),
             new Promise((resolve) => setTimeout(resolve, 450)),
           ]);
         } catch {
-          // Proceed with fallback font metrics if Google Fonts is unreachable
+          // Proceed with fallback cursive font metrics
         }
       }
       runAnimation();
@@ -295,25 +344,60 @@ export function TachRacScriptReveal() {
 
   return (
     <div className="tr-script-stage">
-      <div className="tr-script-frame" onClick={replay} title="Nhấn để phát lại hiệu ứng chữ thảo">
+      <div
+        className="tr-script-frame"
+        onClick={replay}
+        title="Nhấn để phát lại hiệu ứng chữ thảo pixel appear"
+      >
+        <div className="tr-script-cells" aria-hidden="true" />
+        <div className="tr-script-glints" aria-hidden="true">
+          {PERIPHERAL_GLINTS.map((g, i) => (
+            <span
+              key={i}
+              className="tr-px-glint"
+              style={{ left: g.left, top: g.top, animationDelay: g.delay }}
+            />
+          ))}
+        </div>
         <canvas
           ref={canvasRef}
           className="tr-script-canvas"
           role="img"
-          aria-label="Hiệu ứng chữ thảo TachRac từ pixel mờ hiện rõ với các ô vuông bay lên"
+          aria-label="Hiệu ứng chữ thảo TachRac pixel appear rồi hiện rõ cùng các ô vuông nhỏ bay lên"
         />
       </div>
       <div className="tr-script-meta">
         <span className="tr-script-caption">
-          <span className="tr-live-dot" aria-hidden="true" />
-          TachRac · Chữ thảo AI cục bộ
+          <svg
+            className="tr-px-icon"
+            viewBox="0 0 8 8"
+            shapeRendering="crispEdges"
+            aria-hidden="true"
+          >
+            <path
+              opacity="0.14"
+              fill="currentColor"
+              d="M0.07 0.07h.86v.86H0.07z M7.07 0.07h.86v.86H7.07z M0.07 7.07h.86v.86H0.07z M7.07 7.07h.86v.86H7.07z"
+            />
+            <path
+              opacity="0.45"
+              fill="currentColor"
+              d="M1.07 1.07h.86v.86H1.07z M6.07 1.07h.86v.86H6.07z M1.07 6.07h.86v.86H1.07z M6.07 6.07h.86v.86H6.07z"
+            />
+            <path
+              opacity="1"
+              fill="currentColor"
+              d="M3.07 2.07h1.86v.86H3.07z M2.07 3.07h3.86v1.86H2.07z M3.07 5.07h1.86v.86H3.07z"
+            />
+          </svg>
+          TachRac · Pixel Appear
         </span>
         {isSettled ? (
           <button
             type="button"
             className="tr-replay-btn"
             onClick={replay}
-            aria-label="Phát lại hiệu ứng chữ thảo TachRac"
+            aria-label="Phát lại hiệu ứng pixel appear"
           >
             <RotateCcw size={13} aria-hidden="true" />
             Phát lại
