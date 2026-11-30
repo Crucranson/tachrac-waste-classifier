@@ -20,7 +20,7 @@ export function ResultPanel({
       <div
         className="tr-control-block tr-surface-card"
         data-glow="edge-glow"
-        data-glow-params='{"radius":20,"idle":0.25}'
+        tabIndex={0}
       >
         <div className="tr-block-head">
           <h2 className="tr-block-title">Kết quả</h2>
@@ -42,7 +42,7 @@ export function ResultPanel({
     <div
       className="tr-control-block tr-surface-card tr-result-card"
       data-glow="edge-glow"
-      data-glow-params='{"radius":20,"idle":0.25}'
+      tabIndex={onSaveResult ? -1 : 0}
     >
       <div className="tr-result-top">
         <div className="tr-result-main">

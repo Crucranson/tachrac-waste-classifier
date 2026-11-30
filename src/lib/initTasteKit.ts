@@ -1,3 +1,5 @@
+import { initFocusGlow } from './focusGlow';
+
 declare global {
   interface Window {
     __tasteKitLoaded?: boolean;
@@ -22,7 +24,12 @@ function appendModuleScript(src: string): Promise<void> {
 }
 
 export function initTasteKit(): void {
-  if (typeof window === 'undefined' || window.__tasteKitLoaded) {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  initFocusGlow();
+
+  if (window.__tasteKitLoaded) {
     return;
   }
   window.__tasteKitLoaded = true;

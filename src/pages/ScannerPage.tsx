@@ -157,7 +157,11 @@ export default function ScannerPage() {
               <div className="span-6 tr-controls-col">
                 <BuiltinModelCard loadedModel={loadedModel} loading={modelLoading} />
 
-                <div className="tr-control-block tr-surface-card">
+                <div
+                  className="tr-control-block tr-surface-card"
+                  data-glow="edge-glow"
+                  tabIndex={-1}
+                >
                   <div className="tr-block-head">
                     <h2 className="tr-block-title">Đầu vào</h2>
                     <div className="tr-tabs" role="tablist" aria-label="Chọn cách nhập ảnh">

@@ -111,7 +111,7 @@ export default function GuidePage() {
                     key={step.id}
                     className="card span-4"
                     data-glow="edge-glow"
-                    data-glow-params='{"radius":20,"idle":0.25}'
+                    tabIndex={0}
                   >
                     <Icon size={20} className="tr-card-icon" aria-hidden="true" />
                     <h3>{step.title}</h3>
@@ -160,7 +160,7 @@ export default function GuidePage() {
                   key={bin.categoryId}
                   className="card span-4 tr-bin-card"
                   data-glow="edge-glow"
-                  data-glow-params='{"radius":20,"idle":0.25}'
+                  tabIndex={0}
                 >
                   <div className="tr-bin-card__head">
                     <img

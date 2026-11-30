@@ -8,7 +8,11 @@ interface BuiltinModelCardProps {
 
 export function BuiltinModelCard({ loadedModel, loading }: BuiltinModelCardProps) {
   return (
-    <div className="tr-control-block tr-surface-card">
+    <div
+      className="tr-control-block tr-surface-card"
+      data-glow="edge-glow"
+      tabIndex={0}
+    >
       <div className="tr-block-head">
         <h2 className="tr-block-title">Mô hình AI tích hợp sẵn</h2>
         <span className="tr-label-chip">

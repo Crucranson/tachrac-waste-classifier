@@ -337,6 +337,7 @@ export function TachRacScriptReveal() {
     <div className="tr-script-stage">
       <div
         className="tr-script-frame"
+        data-glow="edge-glow"
         role="button"
         tabIndex={0}
         onClick={replay}

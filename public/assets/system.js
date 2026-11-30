@@ -469,7 +469,7 @@ async function visuals() {
     el.removeAttribute('data-fx');
   });
   const grounds = [...document.querySelectorAll('[data-fx]')];
-  const glows = [...document.querySelectorAll('[data-glow]')];
+  const glows = [...document.querySelectorAll('[data-glow]:not([data-focus-glow]):not([data-glow="edge-glow"])')];
   const frags = [...document.querySelectorAll('[data-ui-load], [data-ui]')].filter(el => !el.parentElement?.closest('[data-ui-load]'));
   if (!grounds.length && !frags.length && !glows.length) return;
   // only the hero's ground moves, and not when its frame holds an object (assets/objects: data-print),

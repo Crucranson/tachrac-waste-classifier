@@ -74,7 +74,7 @@ export default function IntroPage() {
                     key={step.id}
                     className="card span-4"
                     data-glow="edge-glow"
-                    data-glow-params='{"radius":20,"idle":0.25}'
+                    tabIndex={0}
                   >
                     <Icon size={20} className="tr-card-icon" aria-hidden="true" />
                     <h3>{step.title}</h3>
@@ -119,7 +119,12 @@ export default function IntroPage() {
               {TEAM_MEMBERS.map((member, index) => {
                 const Icon = TEAM_ICONS[index] ?? User;
                 return (
-                  <article key={member.id} className="card span-3">
+                  <article
+                    key={member.id}
+                    className="card span-3"
+                    data-glow="edge-glow"
+                    tabIndex={0}
+                  >
                     <Icon size={20} className="tr-card-icon" aria-hidden="true" />
                     <h3>{member.name}</h3>
                     <p className="t-label muted">{member.studentId}</p>
