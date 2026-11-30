@@ -7,6 +7,7 @@ export const WASTE_GUIDES: Record<WasteCategoryId, WasteGuide> = {
     binName: 'Thùng tái chế (Xanh dương)',
     binColor: '#3b82f6',
     accentHex: '#3b82f6',
+    thumb: 'demo/pet-bottle.svg',
     instructions: [
       'Đổ bỏ phần nước hoặc thức ăn còn sót bên trong chai, hộp.',
       'Bóp dẹp chai nhựa và tháo nắp rời nếu khác chất liệu.',
@@ -19,6 +20,7 @@ export const WASTE_GUIDES: Record<WasteCategoryId, WasteGuide> = {
     binName: 'Thùng giấy / Tái chế (Vàng nhạt)',
     binColor: '#eab308',
     accentHex: '#eab308',
+    thumb: 'demo/cardboard-box.svg',
     instructions: [
       'Gỡ bỏ băng keo, ghim bấm lớn và phần nhựa bọc ngoài hộp.',
       'Gấp phẳng thùng carton để tiết kiệm thể tích thùng thu gom.',
@@ -31,6 +33,7 @@ export const WASTE_GUIDES: Record<WasteCategoryId, WasteGuide> = {
     binName: 'Thùng thủy tinh (Xanh ngọc)',
     binColor: '#14b8a6',
     accentHex: '#14b8a6',
+    thumb: 'demo/glass-jar.svg',
     instructions: [
       'Tráng sạch chai lọ thủy tinh trước khi bỏ vào thùng.',
       'Nếu thủy tinh bị vỡ, bọc kín bằng giấy báo và ghi chú bên ngoài.',
@@ -43,6 +46,7 @@ export const WASTE_GUIDES: Record<WasteCategoryId, WasteGuide> = {
     binName: 'Thùng kim loại (Xám bạc)',
     binColor: '#94a3b8',
     accentHex: '#94a3b8',
+    thumb: 'demo/aluminum-can.svg',
     instructions: [
       'Tráng sơ lon nhôm, hộp thiếc để loại bỏ cặn đồ uống hoặc thực phẩm.',
       'Ấn dẹp vỏ lon nếu có thể và cẩn thận với mép nắp hộp sắc nhọn.',
@@ -55,6 +59,7 @@ export const WASTE_GUIDES: Record<WasteCategoryId, WasteGuide> = {
     binName: 'Thùng hữu cơ (Xanh lá)',
     binColor: '#22c55e',
     accentHex: '#22c55e',
+    thumb: 'demo/organic-fruit.svg',
     instructions: [
       'Tách riêng thức ăn thừa, vỏ trái cây, bã cà phê khỏi túi nilon.',
       'Để ráo nước trước khi cho vào thùng ủ phân hoặc thùng rác hữu cơ.',
@@ -67,6 +72,7 @@ export const WASTE_GUIDES: Record<WasteCategoryId, WasteGuide> = {
     binName: 'Điểm thu gom nguy hại (Đỏ)',
     binColor: '#ef4444',
     accentHex: '#ef4444',
+    thumb: 'demo/used-battery.svg',
     instructions: [
       'Không bỏ chung pin, bóng đèn huỳnh quang hoặc linh kiện điện tử vào rác sinh hoạt.',
       'Dán băng dính hai đầu cực pin cũ và mang tới điểm thu gom chuyên biệt.',
@@ -79,6 +85,7 @@ export const WASTE_GUIDES: Record<WasteCategoryId, WasteGuide> = {
     binName: 'Thùng rác còn lại (Trung tính)',
     binColor: '#71717a',
     accentHex: '#71717a',
+    thumb: 'demo/mixed-waste.svg',
     instructions: [
       'Kiểm tra xem vật thể có dính bẩn hoặc pha trộn nhiều vật liệu không thể tách rời hay không.',
       'Đối chiếu quy định phân loại tại địa phương hoặc nhãn lớp bạn đã huấn luyện.',

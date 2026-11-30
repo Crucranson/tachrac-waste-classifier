@@ -35,6 +35,7 @@ export function ModelSelector({
   const [tab, setTab] = useState<ModelMode>(activeMode);
   const [urlInput, setUrlInput] = useState<string>(getSavedUrl);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
 
   const handleSubmitUrl = async (e: FormEvent) => {
     e.preventDefault();
@@ -62,9 +63,9 @@ export function ModelSelector({
   const hasWeightsBin = selectedFiles.some((f) => f.name.toLowerCase() === 'weights.bin');
 
   return (
-    <div className="tr-control-block">
+    <div className="tr-control-block tr-surface-card">
       <div className="tr-block-head">
-        <h3 className="tr-block-title">Nguồn model</h3>
+        <h2 className="tr-block-title">Nguồn model</h2>
         <span className="tr-label-chip">
           {loadedModel.kind === 'demo'
             ? `Demo · ${loadedModel.labels.length} lớp`
@@ -133,19 +134,34 @@ export function ModelSelector({
 
       {tab === 'files' ? (
         <div className="stack-3">
-          <div>
+          <div
+            className={`tr-dropzone ${isDraggingFiles ? 'is-drag' : ''}`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDraggingFiles(true);
+            }}
+            onDragLeave={() => setIsDraggingFiles(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDraggingFiles(false);
+              void handleFilePick(e.dataTransfer.files);
+            }}
+          >
             <label className="tr-label" htmlFor="tm-files-input">
-              Chọn 3 tệp TensorFlow.js
+              Kéo thả hoặc chọn 3 tệp TensorFlow.js
             </label>
             <input
               id="tm-files-input"
-              className="tr-input"
-              style={{ paddingTop: '9px' }}
+              className="tr-file-input"
               type="file"
               multiple
               accept=".json,.bin"
               onChange={(e) => void handleFilePick(e.target.files)}
             />
+            <label htmlFor="tm-files-input" className="btn btn--primary">
+              <Upload size={16} aria-hidden="true" />
+              Chọn 3 tệp (.json, .bin)
+            </label>
           </div>
 
           <div className="tr-checklist" aria-label="Kiểm tra tệp bắt buộc">
@@ -180,7 +196,7 @@ export function ModelSelector({
 
       {error ? (
         <div id="tm-model-error" className="tr-error" role="alert">
-          <AlertCircle size={16} style={{ display: 'inline', verticalAlign: '-3px', marginRight: '6px' }} aria-hidden="true" />
+          <AlertCircle size={16} className="tr-inline-icon" aria-hidden="true" />
           {error}
         </div>
       ) : null}

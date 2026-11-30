@@ -76,7 +76,7 @@ export default function IntroPage() {
                     data-glow="edge-glow"
                     data-glow-params='{"radius":20,"idle":0.25}'
                   >
-                    <Icon size={20} style={{ color: 'var(--accent)' }} aria-hidden="true" />
+                    <Icon size={20} className="tr-card-icon" aria-hidden="true" />
                     <h3>{step.title}</h3>
                     <p>{step.summary}</p>
                   </article>
@@ -120,10 +120,10 @@ export default function IntroPage() {
                 const Icon = TEAM_ICONS[index] ?? User;
                 return (
                   <article key={member.id} className="card span-3">
-                    <Icon size={20} style={{ color: 'var(--accent)' }} aria-hidden="true" />
+                    <Icon size={20} className="tr-card-icon" aria-hidden="true" />
                     <h3>{member.name}</h3>
                     <p className="t-label muted">{member.studentId}</p>
-                    <p style={{ fontWeight: 500 }}>{member.role}</p>
+                    <p className="tr-member-role">{member.role}</p>
                     <p>{member.contribution}</p>
                   </article>
                 );

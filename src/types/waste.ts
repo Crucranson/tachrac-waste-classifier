@@ -20,6 +20,7 @@ export interface WasteGuide {
   binName: string;
   binColor: string;
   accentHex: string;
+  thumb: string;
   instructions: string[];
   tip: string;
 }

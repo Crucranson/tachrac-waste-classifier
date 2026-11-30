@@ -56,12 +56,12 @@ export default function GuidePage() {
           aria-labelledby="guide-title"
         >
           <div className="wrap">
-            <div className="section-head section-head--split" style={{ marginBottom: 'var(--s-4)' }}>
+            <div className="section-head section-head--split tr-page-head">
               <div>
                 <h1 id="guide-title" className="t-h2">
                   Hướng dẫn chi tiết sử dụng TachRac
                 </h1>
-                <p className="t-body muted" style={{ marginTop: 'var(--s-1)', maxWidth: '58ch' }}>
+                <p className="t-body muted tr-page-sub">
                   Xem video minh họa từng bước tạo model Teachable Machine, nạp vào trình duyệt và quét phân loại chuẩn.
                 </p>
               </div>
@@ -98,7 +98,7 @@ export default function GuidePage() {
                     data-glow="edge-glow"
                     data-glow-params='{"radius":20,"idle":0.25}'
                   >
-                    <Icon size={20} style={{ color: 'var(--accent)' }} aria-hidden="true" />
+                    <Icon size={20} className="tr-card-icon" aria-hidden="true" />
                     <h3>{step.title}</h3>
                     <ul className="tr-guide-bullets">
                       {step.points.map((pt) => (
@@ -113,12 +113,21 @@ export default function GuidePage() {
               })}
             </div>
 
-            <div className="tr-bin-legend" style={{ marginTop: 'var(--s-6)' }} aria-label="6 màu thùng rác">
+            <div className="tr-bin-legend" aria-label="6 màu thùng rác">
               {WASTE_GUIDE_LIST.map((bin) => (
                 <span key={bin.categoryId} className="tr-label-chip">
+                  <img
+                    className="tr-chip-thumb"
+                    src={bin.thumb}
+                    alt=""
+                    width={20}
+                    height={20}
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <span
                     className="tr-bin-dot"
-                    style={{ backgroundColor: bin.binColor, marginRight: '6px' }}
+                    style={{ backgroundColor: bin.binColor }}
                     aria-hidden="true"
                   />
                   {bin.labelVi} → {bin.binName}

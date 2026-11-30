@@ -127,20 +127,28 @@ export default function ScannerPage() {
           aria-labelledby="scanner-title"
         >
           <div className="wrap">
-            <div className="section-head section-head--split" style={{ marginBottom: 'var(--s-4)' }}>
+            <div className="section-head section-head--split tr-page-head">
               <div>
                 <h1 id="scanner-title" className="t-h2">
                   Quét phân loại rác
                 </h1>
+                <p className="t-body muted tr-page-sub">
+                  Bật webcam hoặc tải ảnh rác lên — xử lý 100% cục bộ ngay trên trình duyệt.
+                </p>
               </div>
-              <a className="btn btn--secondary" href="./">
-                <ArrowLeft size={16} aria-hidden="true" />
-                Giới thiệu
-              </a>
+              <div className="btn-row tr-head-actions">
+                <a className="btn btn--secondary" href="guide.html">
+                  Hướng dẫn &amp; Video
+                </a>
+                <a className="btn btn--secondary" href="./">
+                  <ArrowLeft size={16} aria-hidden="true" />
+                  Giới thiệu
+                </a>
+              </div>
             </div>
 
             <div className="grid grid--top">
-              <div className="span-5 tr-controls-col">
+              <div className="span-6 tr-controls-col">
                 <ModelSelector
                   activeMode={activeMode}
                   loadedModel={loadedModel}
@@ -151,7 +159,7 @@ export default function ScannerPage() {
                   onUseDemo={handleUseDemo}
                 />
 
-                <div className="tr-control-block">
+                <div className="tr-control-block tr-surface-card">
                   <div className="tr-block-head">
                     <h2 className="tr-block-title">Đầu vào</h2>
                     <div className="tr-tabs" role="tablist" aria-label="Chọn cách nhập ảnh">
@@ -190,11 +198,7 @@ export default function ScannerPage() {
                 </div>
               </div>
 
-              <div
-                className="span-6 start-7 tr-stage-panel"
-                data-glow="edge-glow"
-                data-glow-params='{"radius":20,"idle":0.3}'
-              >
+              <div className="span-6 tr-stage-col">
                 <ResultPanel
                   predictions={predictions}
                   isDemo={loadedModel.kind === 'demo'}

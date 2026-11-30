@@ -17,9 +17,13 @@ export function ResultPanel({
 }: ResultPanelProps) {
   if (predictions.length === 0) {
     return (
-      <div className="tr-control-block">
+      <div
+        className="tr-control-block tr-surface-card"
+        data-glow="edge-glow"
+        data-glow-params='{"radius":20,"idle":0.25}'
+      >
         <div className="tr-block-head">
-          <h3 className="tr-block-title">Kết quả</h3>
+          <h2 className="tr-block-title">Kết quả</h2>
           <span className="t-label muted">Chưa có dữ liệu quét</span>
         </div>
         <p className="t-small">
@@ -35,15 +39,30 @@ export function ResultPanel({
   const guide = resolveWasteGuide(top.className);
 
   return (
-    <div className="tr-control-block tr-result-card">
+    <div
+      className="tr-control-block tr-surface-card tr-result-card"
+      data-glow="edge-glow"
+      data-glow-params='{"radius":20,"idle":0.25}'
+    >
       <div className="tr-result-top">
-        <div>
-          <p className="t-label muted">
-            {isDemo ? 'Dự đoán Demo' : 'Kết quả AI'}
-          </p>
-          <h3 className="tr-block-title" style={{ marginTop: '4px' }}>
-            {top.className} — {confidencePct}%
-          </h3>
+        <div className="tr-result-main">
+          <img
+            className="tr-result-thumb"
+            src={guide.thumb}
+            alt=""
+            width={44}
+            height={44}
+            loading="eager"
+            decoding="async"
+          />
+          <div>
+            <p className="t-label muted">
+              {isDemo ? 'Dự đoán Demo' : 'Kết quả AI'}
+            </p>
+            <h2 className="tr-block-title tr-result-title">
+              {top.className} — {confidencePct}%
+            </h2>
+          </div>
         </div>
         <span className="tr-bin-badge">
           <span
@@ -59,14 +78,14 @@ export function ResultPanel({
         <div className="tr-warn" role="status">
           <AlertTriangle
             size={16}
-            style={{ display: 'inline', verticalAlign: '-3px', marginRight: '6px' }}
+            className="tr-inline-icon"
             aria-hidden="true"
           />
           Độ tin cậy thấp ({confidencePct}%) — đưa gần hơn hoặc tăng sáng.
         </div>
       ) : null}
 
-      <p className="t-small" style={{ color: 'var(--ink)' }}>
+      <p className="t-small tr-result-guide">
         <strong>{guide.labelVi}:</strong> {guide.instructions[0]}
       </p>
 
@@ -101,7 +120,7 @@ export function ResultPanel({
             <span className="t-small tr-saved-notice">
               <CheckCircle2
                 size={15}
-                style={{ display: 'inline', verticalAlign: '-2px', marginRight: '4px' }}
+                className="tr-inline-icon"
                 aria-hidden="true"
               />
               {savedNotice}

@@ -73,7 +73,7 @@ export function ImageUploader({
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
       >
-        <label className="tr-label" htmlFor="waste-image-input" style={{ marginBottom: 0 }}>
+        <label className="tr-label" htmlFor="waste-image-input">
           Kéo thả ảnh hoặc chọn từ thiết bị
         </label>
         <input

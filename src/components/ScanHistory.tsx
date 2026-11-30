@@ -11,9 +11,13 @@ interface ScanHistoryProps {
 export function ScanHistory({ records, onClear }: ScanHistoryProps) {
   if (records.length === 0) {
     return (
-      <div className="tr-control-block">
+      <div
+        className="tr-control-block tr-surface-card"
+        data-glow="edge-glow"
+        data-glow-params='{"radius":20,"idle":0.25}'
+      >
         <div className="tr-block-head">
-          <h3 className="tr-block-title">Lịch sử</h3>
+          <h2 className="tr-block-title">Lịch sử</h2>
           <span className="t-label muted">0 lượt</span>
         </div>
       </div>
@@ -24,10 +28,14 @@ export function ScanHistory({ records, onClear }: ScanHistoryProps) {
   const activeCounts = Object.entries(summary).filter(([, count]) => count > 0);
 
   return (
-    <div className="tr-control-block">
+    <div
+      className="tr-control-block tr-surface-card"
+      data-glow="edge-glow"
+      data-glow-params='{"radius":20,"idle":0.25}'
+    >
       <div className="tr-block-head">
-        <h3 className="tr-block-title">Lịch sử ({records.length})</h3>
-        <button type="button" className="btn btn--secondary" onClick={onClear}>
+        <h2 className="tr-block-title">Lịch sử ({records.length})</h2>
+        <button type="button" className="btn btn--secondary btn--sm" onClick={onClear}>
           <Trash2 size={15} aria-hidden="true" />
           Xóa
         </button>
@@ -38,9 +46,18 @@ export function ScanHistory({ records, onClear }: ScanHistoryProps) {
           const guide = WASTE_GUIDES[categoryId as keyof typeof WASTE_GUIDES];
           return (
             <span key={categoryId} className="tr-label-chip">
+              <img
+                className="tr-chip-thumb"
+                src={guide.thumb}
+                alt=""
+                width={20}
+                height={20}
+                loading="lazy"
+                decoding="async"
+              />
               <span
                 className="tr-bin-dot"
-                style={{ backgroundColor: guide.binColor, marginRight: '6px' }}
+                style={{ backgroundColor: guide.binColor }}
                 aria-hidden="true"
               />
               {guide.labelVi}: {count}
