@@ -1,5 +1,20 @@
+import type { CSSProperties } from 'react';
 import { useState } from 'react';
-import { Check, Play, RotateCcw, Sparkles } from 'lucide-react';
+import {
+  Check,
+  CheckCircle2,
+  FolderUp,
+  History,
+  Leaf,
+  Lightbulb,
+  Link2,
+  Play,
+  Recycle,
+  RotateCcw,
+  ScanSearch,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 
 type DemoView = 'scan' | 'url' | 'files' | 'history';
 type WasteGroupFilter = 'all' | 'recycle' | 'organic';
@@ -10,6 +25,7 @@ interface DemoSample {
   binShort: string;
   binFull: string;
   dotColor: string;
+  thumb: string;
   confidence: number;
   latencyMs: number;
   status: string;
@@ -25,6 +41,7 @@ const INITIAL_SAMPLES: DemoSample[] = [
     binShort: 'Thùng tái chế · Xanh dương',
     binFull: 'Thùng xanh dương',
     dotColor: '#3b82f6',
+    thumb: 'demo/pet-bottle.svg',
     confidence: 94,
     latencyMs: 250,
     status: 'Đoán chuẩn',
@@ -37,6 +54,7 @@ const INITIAL_SAMPLES: DemoSample[] = [
     binShort: 'Thùng hữu cơ · Xanh lá',
     binFull: 'Thùng xanh lá',
     dotColor: '#22c55e',
+    thumb: 'demo/organic-fruit.svg',
     confidence: 89,
     latencyMs: 195,
     status: 'Đoán chuẩn',
@@ -49,6 +67,7 @@ const INITIAL_SAMPLES: DemoSample[] = [
     binShort: 'Thùng giấy · Vàng nhạt',
     binFull: 'Thùng vàng nhạt',
     dotColor: '#eab308',
+    thumb: 'demo/cardboard-box.svg',
     confidence: 91,
     latencyMs: 215,
     status: 'Đoán chuẩn',
@@ -61,6 +80,7 @@ const INITIAL_SAMPLES: DemoSample[] = [
     binShort: 'Thu gom nguy hại · Đỏ',
     binFull: 'Thùng đỏ nguy hại',
     dotColor: '#ef4444',
+    thumb: 'demo/used-battery.svg',
     confidence: 54,
     latencyMs: 290,
     status: 'Thiếu sáng',
@@ -74,6 +94,7 @@ const INITIAL_SAMPLES: DemoSample[] = [
     binShort: 'Thùng kim loại · Xám bạc',
     binFull: 'Thùng xám bạc',
     dotColor: '#64748b',
+    thumb: 'demo/aluminum-can.svg',
     confidence: 87,
     latencyMs: 185,
     status: 'Đoán chuẩn',
@@ -89,6 +110,7 @@ interface DemoLogEntry {
   confidence: number;
   binFull: string;
   dotColor: string;
+  thumb: string;
   time: string;
 }
 
@@ -114,6 +136,7 @@ export function HeroDemoWindow() {
       confidence: 94,
       binFull: 'Thùng xanh dương',
       dotColor: '#3b82f6',
+      thumb: 'demo/pet-bottle.svg',
       time: 'Vừa xong',
     },
   ]);
@@ -141,6 +164,7 @@ export function HeroDemoWindow() {
           confidence: sample.confidence,
           binFull: sample.binFull,
           dotColor: sample.dotColor,
+          thumb: sample.thumb,
           time: now,
         },
         ...prev.filter((entry) => entry.sampleId !== sample.id).slice(0, 4),
@@ -234,7 +258,7 @@ export function HeroDemoWindow() {
                 setGroupFilter('all');
               }}
             >
-              <i aria-hidden="true" />
+              <ScanSearch size={14} aria-hidden="true" />
               Trang quét
             </button>
             <button
@@ -244,7 +268,7 @@ export function HeroDemoWindow() {
               className={`tr-win__navbtn ${view === 'url' ? 'is-on' : ''}`}
               onClick={() => setView('url')}
             >
-              <i aria-hidden="true" />
+              <Link2 size={14} aria-hidden="true" />
               Link TM
             </button>
             <button
@@ -254,7 +278,7 @@ export function HeroDemoWindow() {
               className={`tr-win__navbtn ${view === 'files' ? 'is-on' : ''}`}
               onClick={() => setView('files')}
             >
-              <i aria-hidden="true" />
+              <FolderUp size={14} aria-hidden="true" />
               Tải 3 tệp
             </button>
             <button
@@ -264,7 +288,7 @@ export function HeroDemoWindow() {
               className={`tr-win__navbtn ${view === 'history' ? 'is-on' : ''}`}
               onClick={() => setView('history')}
             >
-              <i aria-hidden="true" />
+              <History size={14} aria-hidden="true" />
               Lịch sử
             </button>
 
@@ -275,7 +299,7 @@ export function HeroDemoWindow() {
               className={`tr-win__navbtn ${view === 'scan' && groupFilter === 'recycle' ? 'is-on' : ''}`}
               onClick={() => toggleGroup('recycle')}
             >
-              <i aria-hidden="true" />
+              <Recycle size={14} aria-hidden="true" />
               Tái chế
             </button>
             <button
@@ -284,7 +308,7 @@ export function HeroDemoWindow() {
               className={`tr-win__navbtn ${view === 'scan' && groupFilter === 'organic' ? 'is-on' : ''}`}
               onClick={() => toggleGroup('organic')}
             >
-              <i aria-hidden="true" />
+              <Leaf size={14} aria-hidden="true" />
               Hữu cơ
             </button>
           </div>
@@ -320,7 +344,25 @@ export function HeroDemoWindow() {
                         className={`tr-win__row tr-win__row--btn ${isSelected ? 'is-selected' : ''}`}
                         onClick={() => selectAndRecord(item)}
                       >
-                        <span className="tr-win__dot" style={{ background: item.dotColor }} />
+                        <span
+                          className="tr-win__thumb-wrap"
+                          style={{ '--tr-dot': item.dotColor } as CSSProperties}
+                        >
+                          <img
+                            className="tr-win__thumb"
+                            src={item.thumb}
+                            alt=""
+                            width={34}
+                            height={34}
+                            loading="eager"
+                            decoding="async"
+                          />
+                          <span
+                            className="tr-win__thumb-dot"
+                            style={{ background: item.dotColor }}
+                            aria-hidden="true"
+                          />
+                        </span>
                         <span className="tr-win__item">
                           <b>{item.label}</b>
                           <small>{item.binShort}</small>
@@ -463,7 +505,25 @@ export function HeroDemoWindow() {
                           setView('scan');
                         }}
                       >
-                        <span className="tr-win__dot" style={{ background: entry.dotColor }} />
+                        <span
+                          className="tr-win__thumb-wrap"
+                          style={{ '--tr-dot': entry.dotColor } as CSSProperties}
+                        >
+                          <img
+                            className="tr-win__thumb"
+                            src={entry.thumb}
+                            alt=""
+                            width={34}
+                            height={34}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                          <span
+                            className="tr-win__thumb-dot"
+                            style={{ background: entry.dotColor }}
+                            aria-hidden="true"
+                          />
+                        </span>
                         <span className="tr-win__item">
                           <b>{entry.label}</b>
                           <small>{entry.binFull}</small>
@@ -482,29 +542,49 @@ export function HeroDemoWindow() {
 
       <div className="ly-piece ly-piece--note tr-note" aria-live="polite">
         <div className="tr-note__top">
-          <p className="tr-note__title">Lớp AI dự đoán</p>
+          <div className="tr-note__preview">
+            <img
+              className="tr-note__thumb"
+              src={selected.thumb}
+              alt={selected.label}
+              width={40}
+              height={40}
+              loading="eager"
+              decoding="async"
+            />
+            <div>
+              <p className="tr-note__title">Lớp AI dự đoán</p>
+              <span className="tr-note__sub">Mẫu: {selected.label}</span>
+            </div>
+          </div>
           <span className={`tr-win__chip ${selected.warn ? 'tr-win__chip--warn' : ''}`}>
             {selected.latencyMs} ms
           </span>
         </div>
         <div className="tr-note__line">
-          <i>✓</i>
+          <span className="tr-note__icon" aria-hidden="true">
+            <CheckCircle2 size={12} />
+          </span>
           <span>
             Nhãn khớp: <b>{selected.label} ({selected.confidence}%)</b>
           </span>
         </div>
         <div className="tr-note__line">
           <span
-            className="tr-note__dot"
-            style={{ background: selected.dotColor }}
+            className="tr-note__icon tr-note__icon--bin"
+            style={{ background: `${selected.dotColor}20`, color: selected.dotColor }}
             aria-hidden="true"
-          />
+          >
+            <Trash2 size={12} />
+          </span>
           <span>
             Gợi ý: <b>{selected.binFull}</b>
           </span>
         </div>
         <div className="tr-note__line">
-          <i>✓</i>
+          <span className="tr-note__icon" aria-hidden="true">
+            <Lightbulb size={12} />
+          </span>
           <span>
             Mẹo: <b>{selected.action}</b>
           </span>

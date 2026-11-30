@@ -214,7 +214,7 @@ footer.footer--statement {
 .hero__art > .ly-piece--note {
   left: 20px;
   bottom: 18px;
-  width: 274px;
+  width: 290px;
   z-index: 2;
 }
 @media (max-width: 1023px) {
@@ -302,13 +302,16 @@ footer.footer--statement {
   color: #141816;
   font-weight: 500;
 }
-.tr-win__navbtn i {
-  width: 11px;
-  height: 11px;
-  border-radius: 3px;
-  background: currentColor;
-  opacity: 0.35;
+.tr-win__navbtn svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0.72;
   flex: none;
+  transition: opacity 140ms var(--tr-ease-out);
+}
+.tr-win__navbtn.is-on svg {
+  opacity: 1;
+  color: #17673f;
 }
 .tr-win__side-label {
   margin-top: 8px;
@@ -380,10 +383,10 @@ footer.footer--statement {
 }
 .tr-win__row {
   display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) 48px 98px;
+  grid-template-columns: 36px minmax(0, 1fr) 46px 96px;
   align-items: center;
   gap: 10px;
-  padding: 7px 6px;
+  padding: 6px 6px;
   border-bottom: 1px solid rgb(0 0 0 / 0.08);
   font-size: 13px;
 }
@@ -482,17 +485,40 @@ footer.footer--statement {
   background: #e7f4ec;
   color: #17673f;
 }
-.tr-note__dot {
-  width: 10px;
-  height: 10px;
-  margin-inline: 4px;
-  border-radius: 50%;
+.tr-win__thumb-wrap {
+  position: relative;
+  width: 34px;
+  height: 34px;
   flex: none;
 }
-.tr-win__dot {
+.tr-win__thumb {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #f5f7f5;
+  border: 1px solid rgb(0 0 0 / 0.08);
+  box-shadow: 0 2px 6px -3px rgb(0 0 0 / 0.18);
+  transition: transform 160ms var(--tr-ease-out);
+}
+.tr-win__row--btn.is-selected .tr-win__thumb {
+  border-color: var(--tr-dot, #17673f);
+  box-shadow: 0 0 0 1px var(--tr-dot, #17673f), 0 4px 10px -4px rgb(0 0 0 / 0.22);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tr-win__row--btn:hover .tr-win__thumb {
+    transform: scale(1.06);
+  }
+}
+.tr-win__thumb-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
   width: 10px;
   height: 10px;
   border-radius: 50%;
+  border: 2px solid #ffffff;
 }
 .tr-win__row b {
   display: block;
@@ -561,7 +587,7 @@ footer.footer--statement {
     display: none;
   }
   .tr-win__row {
-    grid-template-columns: 10px minmax(0, 1fr) 98px;
+    grid-template-columns: 36px minmax(0, 1fr) 94px;
   }
   .tr-win__num {
     display: none;
@@ -572,8 +598,8 @@ footer.footer--statement {
   background: #ffffff;
   color: #141816;
   border-radius: var(--r-md);
-  padding: 14px 16px;
-  font: 400 14px/1.4 var(--font-text);
+  padding: 12px 14px;
+  font: 400 13.5px/1.38 var(--font-text);
   text-align: left;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 18px 44px -20px rgb(0 0 0 / 0.45);
   animation: trNoteEnter 420ms var(--tr-ease-out) 220ms both;
@@ -583,34 +609,56 @@ footer.footer--statement {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
+}
+.tr-note__preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.tr-note__thumb {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 9px;
+  object-fit: cover;
+  background: #f5f7f5;
+  border: 1px solid rgb(0 0 0 / 0.09);
+  box-shadow: 0 2px 8px -3px rgb(0 0 0 / 0.2);
 }
 .tr-note__title {
-  font: 600 14px/1.3 var(--font-text);
+  font: 600 14px/1.25 var(--font-text);
   margin: 0;
   color: #141816;
+}
+.tr-note__sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #5b635e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tr-note__line {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 0;
+  gap: 9px;
+  padding: 6px 0;
   font-size: 13px;
   color: #3d4247;
   border-top: 1px solid rgb(0 0 0 / 0.07);
 }
-.tr-note__line i {
-  width: 18px;
-  height: 18px;
+.tr-note__icon {
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   flex: none;
   display: grid;
   place-items: center;
   background: #e7f4ec;
   color: #17673f;
-  font-style: normal;
-  font-size: 13px;
-  font-weight: 700;
 }
 .tr-note__line b {
   font-weight: 500;
