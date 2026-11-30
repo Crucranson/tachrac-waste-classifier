@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Camera, Image as ImageIcon, ArrowLeft } from 'lucide-react';
-import type { ModelMode, PredictionItem, ScanRecord } from '../types/waste';
+import type { PredictionItem, ScanRecord } from '../types/waste';
 import { resolveWasteGuide } from '../data/wasteGuides';
 import {
   createDemoModel,
   disposeModel,
-  loadModelFromFiles,
-  loadModelFromUrl,
+  loadBuiltinModel,
   type LoadedModel,
 } from '../services/tmModel';
 import { appendHistory, clearHistory, loadHistory } from '../services/historyStorage';
-import { ModelSelector } from '../components/ModelSelector';
+import { BuiltinModelCard } from '../components/BuiltinModelCard';
 import { CameraScanner } from '../components/CameraScanner';
 import { ImageUploader } from '../components/ImageUploader';
 import { ResultPanel } from '../components/ResultPanel';
@@ -20,10 +19,8 @@ import { SiteFooter } from '../components/SiteFooter';
 import { initTasteKit } from '../lib/initTasteKit';
 
 export default function ScannerPage() {
-  const [activeMode, setActiveMode] = useState<ModelMode>('demo');
   const [loadedModel, setLoadedModel] = useState<LoadedModel>(() => createDemoModel());
-  const [modelLoading, setModelLoading] = useState(false);
-  const [modelError, setModelError] = useState<string | null>(null);
+  const [modelLoading, setModelLoading] = useState(true);
 
   const [scanTab, setScanTab] = useState<'camera' | 'image'>('image');
   const [predictions, setPredictions] = useState<PredictionItem[]>([]);
@@ -36,51 +33,31 @@ export default function ScannerPage() {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    void loadBuiltinModel()
+      .then((model) => {
+        if (!cancelled) {
+          setLoadedModel(model);
+        } else {
+          disposeModel(model);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setModelLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     return () => {
       disposeModel(loadedModel);
     };
   }, [loadedModel]);
-
-  const handleLoadUrl = useCallback(async (url: string): Promise<boolean> => {
-    setModelLoading(true);
-    setModelError(null);
-    try {
-      const next = await loadModelFromUrl(url);
-      setLoadedModel(next);
-      setActiveMode('url');
-      setPredictions([]);
-      return true;
-    } catch (err) {
-      setModelError(err instanceof Error ? err.message : 'Không thể tải model từ liên kết.');
-      return false;
-    } finally {
-      setModelLoading(false);
-    }
-  }, []);
-
-  const handleLoadFiles = useCallback(async (files: File[]): Promise<boolean> => {
-    setModelLoading(true);
-    setModelError(null);
-    try {
-      const next = await loadModelFromFiles(files);
-      setLoadedModel(next);
-      setActiveMode('files');
-      setPredictions([]);
-      return true;
-    } catch (err) {
-      setModelError(err instanceof Error ? err.message : 'Không thể đọc tệp model.');
-      return false;
-    } finally {
-      setModelLoading(false);
-    }
-  }, []);
-
-  const handleUseDemo = useCallback(() => {
-    setModelError(null);
-    setLoadedModel(createDemoModel());
-    setActiveMode('demo');
-    setPredictions([]);
-  }, []);
 
   const handlePredictions = useCallback(
     (items: PredictionItem[], source: 'camera' | 'image') => {
@@ -149,15 +126,7 @@ export default function ScannerPage() {
 
             <div className="grid grid--top">
               <div className="span-6 tr-controls-col">
-                <ModelSelector
-                  activeMode={activeMode}
-                  loadedModel={loadedModel}
-                  loading={modelLoading}
-                  error={modelError}
-                  onLoadUrl={handleLoadUrl}
-                  onLoadFiles={handleLoadFiles}
-                  onUseDemo={handleUseDemo}
-                />
+                <BuiltinModelCard loadedModel={loadedModel} loading={modelLoading} />
 
                 <div className="tr-control-block tr-surface-card">
                   <div className="tr-block-head">
@@ -201,7 +170,6 @@ export default function ScannerPage() {
               <div className="span-6 tr-stage-col">
                 <ResultPanel
                   predictions={predictions}
-                  isDemo={loadedModel.kind === 'demo'}
                   savedNotice={savedNotice}
                   onSaveResult={() => savePredictionRecord(predictions, lastSource)}
                 />

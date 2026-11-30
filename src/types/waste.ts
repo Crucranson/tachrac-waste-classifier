@@ -1,5 +1,3 @@
-export type ModelMode = 'url' | 'files' | 'demo';
-
 export type WasteCategoryId =
   | 'plastic'
   | 'paper'

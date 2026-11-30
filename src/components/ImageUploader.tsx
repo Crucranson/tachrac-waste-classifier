@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
-import { ImageUp, Play } from 'lucide-react';
+import { ImageUp } from 'lucide-react';
 import type { PredictionItem } from '../types/waste';
 import { predictFromElement, type LoadedModel } from '../services/tmModel';
+
+const SAMPLE_IMAGES = [
+  { label: 'Chai nhựa', src: 'demo/pet-bottle.svg' },
+  { label: 'Bìa carton', src: 'demo/cardboard-box.svg' },
+  { label: 'Lọ thủy tinh', src: 'demo/glass-jar.svg' },
+  { label: 'Vỏ lon', src: 'demo/aluminum-can.svg' },
+  { label: 'Hữu cơ', src: 'demo/organic-fruit.svg' },
+  { label: 'Pin cũ', src: 'demo/used-battery.svg' },
+] as const;
 
 interface ImageUploaderProps {
   loadedModel: LoadedModel;
@@ -21,7 +30,9 @@ export function ImageUploader({
 
   useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (previewUrl && previewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(previewUrl);
+      }
     };
   }, [previewUrl]);
 
@@ -34,8 +45,16 @@ export function ImageUploader({
     setFileError(null);
     const nextUrl = URL.createObjectURL(file);
     setPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
+      if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
       return nextUrl;
+    });
+  };
+
+  const handlePickSample = (sampleSrc: string) => {
+    setFileError(null);
+    setPreviewUrl((prev) => {
+      if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+      return sampleSrc;
     });
   };
 
@@ -43,15 +62,6 @@ export function ImageUploader({
     const img = imgRef.current;
     if (!img) return;
     const items = await predictFromElement(loadedModel, img);
-    onPredictions(items, 'image');
-    onScanComplete?.(items);
-  };
-
-  const handleRunDemoCheck = async () => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 224;
-    canvas.height = 224;
-    const items = await predictFromElement(loadedModel, canvas);
     onPredictions(items, 'image');
     onScanComplete?.(items);
   };
@@ -88,16 +98,35 @@ export function ImageUploader({
             <ImageUp size={16} aria-hidden="true" />
             Chọn ảnh
           </label>
-          {loadedModel.kind === 'demo' ? (
-            <button
-              type="button"
-              className="btn btn--secondary"
-              onClick={() => void handleRunDemoCheck()}
-            >
-              <Play size={16} aria-hidden="true" />
-              Thử nhanh
-            </button>
-          ) : null}
+        </div>
+      </div>
+
+      <div className="tr-sample-strip">
+        <span className="t-label muted">Thử nhanh ảnh mẫu:</span>
+        <div className="tr-labels-row" role="group" aria-label="Ảnh mẫu để thử quét nhanh">
+          {SAMPLE_IMAGES.map((sample) => {
+            const active = previewUrl === sample.src;
+            return (
+              <button
+                key={sample.src}
+                type="button"
+                aria-pressed={active}
+                className={`tr-sample-btn ${active ? 'is-selected' : ''}`}
+                onClick={() => handlePickSample(sample.src)}
+              >
+                <img
+                  className="tr-chip-thumb"
+                  src={sample.src}
+                  alt=""
+                  width={20}
+                  height={20}
+                  loading="lazy"
+                  decoding="async"
+                />
+                {sample.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 

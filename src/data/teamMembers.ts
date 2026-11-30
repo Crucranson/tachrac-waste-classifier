@@ -19,7 +19,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Thành viên 2',
     studentId: 'AI & Dataset',
     role: 'Huấn luyện model Teachable Machine',
-    contribution: 'Thu thập ảnh mẫu, gắn nhãn các lớp rác và xuất model TensorFlow.js.',
+    contribution: 'Thu thập ảnh mẫu, gắn nhãn 6 nhóm rác và huấn luyện mô hình AI tích hợp sẵn trên web.',
   },
   {
     id: 'member-3',

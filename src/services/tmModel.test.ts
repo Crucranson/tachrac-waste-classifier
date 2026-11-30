@@ -51,15 +51,33 @@ describe('validateModelFiles', () => {
 });
 
 describe('createDemoModel and predictFromElement', () => {
-  it('returns sorted predictions summing to approximately 1', async () => {
+  it('returns sorted predictions across all 6 built-in classes summing to approximately 1', async () => {
     const demo = createDemoModel();
     const fakeEl = { width: 320, height: 240 } as HTMLCanvasElement;
     const preds = await predictFromElement(demo, fakeEl);
-    expect(preds.length).toBe(demo.labels.length);
+    expect(preds.length).toBe(6);
     for (let i = 1; i < preds.length; i += 1) {
       expect(preds[i - 1].probability).toBeGreaterThanOrEqual(preds[i].probability);
     }
     const total = preds.reduce((acc, item) => acc + item.probability, 0);
     expect(total).toBeCloseTo(1, 2);
+  });
+
+  it('matches known sample waste image paths to their corresponding categories', async () => {
+    const demo = createDemoModel();
+    const cases = [
+      { src: 'demo/pet-bottle.svg', expected: 'Nhựa tái chế' },
+      { src: 'demo/glass-jar.svg', expected: 'Thủy tinh' },
+      { src: 'demo/used-battery.svg', expected: 'Pin & Nguy hại' },
+    ];
+
+    for (const item of cases) {
+      const fakeImg = { width: 224, height: 224, src: item.src } as HTMLImageElement;
+      const preds = await predictFromElement(demo, fakeImg);
+      expect(preds[0].className).toBe(item.expected);
+      expect(preds[0].probability).toBeGreaterThan(0.7);
+      const total = preds.reduce((acc, row) => acc + row.probability, 0);
+      expect(total).toBeCloseTo(1, 2);
+    }
   });
 });

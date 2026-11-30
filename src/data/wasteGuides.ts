@@ -90,7 +90,7 @@ export const WASTE_GUIDES: Record<WasteCategoryId, WasteGuide> = {
       'Kiểm tra xem vật thể có dính bẩn hoặc pha trộn nhiều vật liệu không thể tách rời hay không.',
       'Đối chiếu quy định phân loại tại địa phương hoặc nhãn lớp bạn đã huấn luyện.',
     ],
-    tip: 'Nếu bạn tự đặt tên lớp trên Teachable Machine, hãy dùng từ khóa như nhựa, giấy, hữu cơ hoặc pin để tự động khớp thùng.',
+    tip: 'Với vật thể ghép từ nhiều chất liệu, hãy tách riêng phần nhựa hoặc giấy sạch trước khi bỏ phần còn lại vào thùng trung tính.',
   },
 };
 

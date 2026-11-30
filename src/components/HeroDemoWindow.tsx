@@ -1,23 +1,27 @@
 import type { CSSProperties } from 'react';
 import { useState } from 'react';
 import {
-  Check,
+  Camera,
   CheckCircle2,
-  FolderUp,
   History,
   Leaf,
   Lightbulb,
-  Link2,
   Play,
   Recycle,
   RotateCcw,
   ScanSearch,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
+import { WASTE_GUIDE_LIST } from '../data/wasteGuides';
 
-type DemoView = 'scan' | 'url' | 'files' | 'history';
+type DemoView = 'scan' | 'bins' | 'tips' | 'history';
 type WasteGroupFilter = 'all' | 'recycle' | 'organic';
+
+const SCAN_TIPS = [
+  'Khoảng cách chuẩn 20–40 cm',
+  'Mỗi lần 1 vật thể giữa khung',
+  'Ánh sáng đều, tránh ngược sáng',
+] as const;
 
 interface DemoSample {
   id: string;
@@ -119,15 +123,6 @@ export function HeroDemoWindow() {
   const [view, setView] = useState<DemoView>('scan');
   const [groupFilter, setGroupFilter] = useState<WasteGroupFilter>('all');
   const [selectedId, setSelectedId] = useState<string>('pet');
-  const [tmUrl, setTmUrl] = useState<string>(
-    'https://teachablemachine.withgoogle.com/models/tachrac-5-lop/'
-  );
-  const [urlNotice, setUrlNotice] = useState<string | null>(null);
-  const [checkedFiles, setCheckedFiles] = useState({
-    model: true,
-    metadata: true,
-    weights: true,
-  });
   const [history, setHistory] = useState<DemoLogEntry[]>([
     {
       id: 'init-1',
@@ -204,23 +199,6 @@ export function HeroDemoWindow() {
     });
   };
 
-  const handleLoadUrlPreset = () => {
-    const trimmed = tmUrl.trim();
-    if (!trimmed.startsWith('http')) {
-      setUrlNotice('Link cần bắt đầu bằng https://');
-      return;
-    }
-    setUrlNotice('Đã nạp 5 lớp mẫu từ link');
-    handleQuickScan();
-  };
-
-  const allFilesReady = checkedFiles.model && checkedFiles.metadata && checkedFiles.weights;
-
-  const handleRunFilesSim = () => {
-    if (!allFilesReady) return;
-    handleQuickScan();
-  };
-
   return (
     <div
       className="hero__art span-6 start-7"
@@ -243,7 +221,7 @@ export function HeroDemoWindow() {
             <i />
             <i />
           </span>
-          <span>TachRac · Bản thử tương tác (224 × 224 px)</span>
+          <span>TachRac · AI tích hợp sẵn (224 × 224 px)</span>
         </div>
 
         <div className="tr-win__body">
@@ -259,27 +237,27 @@ export function HeroDemoWindow() {
               }}
             >
               <ScanSearch size={14} aria-hidden="true" />
-              Trang quét
+              Quét mẫu
             </button>
             <button
               type="button"
               role="tab"
-              aria-selected={view === 'url'}
-              className={`tr-win__navbtn ${view === 'url' ? 'is-on' : ''}`}
-              onClick={() => setView('url')}
+              aria-selected={view === 'bins'}
+              className={`tr-win__navbtn ${view === 'bins' ? 'is-on' : ''}`}
+              onClick={() => setView('bins')}
             >
-              <Link2 size={14} aria-hidden="true" />
-              Link TM
+              <Trash2 size={14} aria-hidden="true" />
+              6 màu thùng
             </button>
             <button
               type="button"
               role="tab"
-              aria-selected={view === 'files'}
-              className={`tr-win__navbtn ${view === 'files' ? 'is-on' : ''}`}
-              onClick={() => setView('files')}
+              aria-selected={view === 'tips'}
+              className={`tr-win__navbtn ${view === 'tips' ? 'is-on' : ''}`}
+              onClick={() => setView('tips')}
             >
-              <FolderUp size={14} aria-hidden="true" />
-              Tải 3 tệp
+              <Camera size={14} aria-hidden="true" />
+              Mẹo đặt rác
             </button>
             <button
               type="button"
@@ -386,89 +364,64 @@ export function HeroDemoWindow() {
               </>
             ) : null}
 
-            {view === 'url' ? (
+            {view === 'bins' ? (
               <div className="tr-win__panel">
                 <div className="tr-win__head">
-                  <p className="tr-win__head-title">Thử link Teachable Machine</p>
-                  <span className="tr-win__chip">Demo 5 lớp</span>
+                  <p className="tr-win__head-title">6 nhóm thùng tích hợp</p>
+                  <span className="tr-win__chip">Sẵn sàng</span>
                 </div>
-                <label className="tr-win__field-label" htmlFor="hero-demo-tm-url">
-                  URL model chia sẻ
-                </label>
-                <input
-                  id="hero-demo-tm-url"
-                  className="tr-win__input"
-                  type="url"
-                  value={tmUrl}
-                  onChange={(e) => {
-                    setTmUrl(e.target.value);
-                    setUrlNotice(null);
-                  }}
-                />
-                {urlNotice ? <p className="tr-win__sub">{urlNotice}</p> : null}
+                <div className="tr-win__bins">
+                  {WASTE_GUIDE_LIST.map((bin) => (
+                    <div key={bin.categoryId} className="tr-win__bin-row">
+                      <img
+                        className="tr-win__bin-thumb"
+                        src={bin.thumb}
+                        alt=""
+                        width={24}
+                        height={24}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <span className="tr-win__bin-name">{bin.labelVi}</span>
+                      <span className="tr-win__chip">
+                        <span
+                          className="tr-win__bin-dot"
+                          style={{ backgroundColor: bin.binColor }}
+                          aria-hidden="true"
+                        />
+                        {bin.binName.split(' (')[0]}
+                      </span>
+                    </div>
+                  ))}
+                </div>
                 <div className="tr-win__actions">
-                  <button
-                    type="button"
-                    className="tr-win__pill tr-win__pill--btn"
-                    onClick={handleLoadUrlPreset}
-                  >
-                    <Sparkles size={12} aria-hidden="true" />
-                    Nạp & quét thử
-                  </button>
                   <a className="tr-win__link" href="scanner.html">
-                    Mở máy quét thật →
+                    Mở máy quét →
                   </a>
                 </div>
               </div>
             ) : null}
 
-            {view === 'files' ? (
+            {view === 'tips' ? (
               <div className="tr-win__panel">
                 <div className="tr-win__head">
-                  <p className="tr-win__head-title">Thử bộ 3 tệp TensorFlow.js</p>
-                  <span className="tr-win__chip">0 MB tải lên</span>
+                  <p className="tr-win__head-title">Mẹo quét AI chính xác</p>
+                  <span className="tr-win__chip">20–40 cm</span>
                 </div>
-                <div className="tr-win__file-checks">
-                  {(
-                    [
-                      ['model', 'model.json'],
-                      ['metadata', 'metadata.json'],
-                      ['weights', 'weights.bin'],
-                    ] as const
-                  ).map(([key, filename]) => {
-                    const active = checkedFiles[key];
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        className={`tr-win__file-chip ${active ? 'is-on' : ''}`}
-                        onClick={() =>
-                          setCheckedFiles((prev) => ({ ...prev, [key]: !prev[key] }))
-                        }
-                      >
-                        {active ? <Check size={12} aria-hidden="true" /> : null}
-                        {filename}
-                      </button>
-                    );
-                  })}
-                </div>
+                <ul className="tr-win__tips">
+                  {SCAN_TIPS.map((tip) => (
+                    <li key={tip} className="tr-win__tip-item">
+                      <CheckCircle2 size={14} aria-hidden="true" />
+                      <span>{tip}</span>
+                    </li>
+                  ))}
+                </ul>
                 <p className="tr-win__sub">
-                  {allFilesReady
-                    ? 'Đủ 3 tệp hợp lệ — sẵn sàng chạy suy luận cục bộ.'
-                    : 'Bật đủ cả 3 tệp để mô phỏng nạp model.'}
+                  Mô hình phân loại 6 nhóm rác đã tích hợp sẵn ngay trên trình duyệt.
                 </p>
                 <div className="tr-win__actions">
-                  <button
-                    type="button"
-                    className="tr-win__pill tr-win__pill--btn"
-                    disabled={!allFilesReady}
-                    onClick={handleRunFilesSim}
-                  >
-                    <Play size={11} aria-hidden="true" />
-                    Chạy suy luận thử
-                  </button>
-                  <a className="tr-win__link" href="scanner.html">
-                    Tải tệp của bạn →
+                  <a className="tr-win__link" href="guide.html">
+                    Xem video hướng dẫn →
                   </a>
                 </div>
               </div>
@@ -491,7 +444,7 @@ export function HeroDemoWindow() {
                 </div>
                 {history.length === 0 ? (
                   <p className="tr-win__sub">
-                    Quay lại tab Trang quét và bấm vào một mẫu rác để ghi lịch sử thử.
+                    Quay lại tab Quét mẫu và bấm vào một mẫu rác để ghi lịch sử thử.
                   </p>
                 ) : (
                   <div className="tr-win__rows">

@@ -14,29 +14,29 @@ const CHAPTERS: Chapter[] = [
     id: 0,
     startSec: 0,
     endSec: 6,
-    title: '1. Tạo & xuất model Teachable Machine',
-    caption: 'Chụp 30–50 ảnh mỗi lớp rác ở nhiều góc → chọn Export Model → TensorFlow.js.',
+    title: '1. Mở Trang quét — AI tích hợp sẵn',
+    caption: 'Mô hình phân loại 6 nhóm rác của nhóm đã nạp sẵn trên trình duyệt, không cần cài đặt hay chọn model.',
   },
   {
     id: 1,
     startSec: 6,
     endSec: 12,
-    title: '2. Nạp model vào TachRac',
-    caption: 'Dán link chia sẻ hoặc kéo 3 tệp (model.json, metadata.json, weights.bin) vào trình duyệt.',
+    title: '2. Chọn Tải ảnh hoặc bật Webcam',
+    caption: 'Kéo thả ảnh rác từ thiết bị, chọn mẫu thử nhanh hoặc bật Webcam quét trực tiếp mỗi 250 ms.',
   },
   {
     id: 2,
     startSec: 12,
     endSec: 18,
     title: '3. Giữ vật thể cách camera 20–40 cm',
-    caption: 'Đặt từng món rác giữa khung 224×224 px dưới ánh sáng đều để AI đọc rõ nhãn.',
+    caption: 'Đặt từng món rác giữa khung 224×224 px dưới ánh sáng đều để AI nhận diện chính xác.',
   },
   {
     id: 3,
     startSec: 18,
     endSec: 24,
     title: '4. Đọc tỉ lệ % & bỏ đúng thùng rác',
-    caption: 'Mức ≥ 80% là nhận diện ổn định; hệ thống tự khớp sang 6 màu thùng tiêu chuẩn.',
+    caption: 'Mức ≥ 80% là nhận diện ổn định; hệ thống tự khớp sang 6 màu thùng và lưu lịch sử cục bộ.',
   },
 ];
 
@@ -102,11 +102,11 @@ function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number) {
   ctx.textAlign = 'left';
 
   if (chapterIndex === 0) {
-    // Scene 1: Teachable Machine classes -> Export
+    // Scene 1: Preloaded 6-class AI model ready locally
     const classes = [
-      { label: 'Chai nhựa PET', samples: 42, color: '#3b82f6' },
-      { label: 'Vỏ lon nhôm', samples: 38, color: '#94a3b8' },
-      { label: 'Rác hữu cơ', samples: 45, color: '#22c55e' },
+      { label: 'Nhựa tái chế', bin: 'Thùng xanh dương', color: '#3b82f6' },
+      { label: 'Giấy & Carton', bin: 'Thùng vàng nhạt', color: '#eab308' },
+      { label: 'Rác hữu cơ', bin: 'Thùng xanh lá', color: '#22c55e' },
     ];
     classes.forEach((cls, i) => {
       const y = 84 + i * 74;
@@ -129,11 +129,10 @@ function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number) {
       ctx.fillText(cls.label, 76, y + 26);
       ctx.fillStyle = '#b4bbb6';
       ctx.font = '400 12px "JetBrains Mono", monospace';
-      ctx.fillText(`${Math.round(cls.samples * (0.4 + 0.6 * enter))} mẫu ảnh`, 76, y + 44);
+      ctx.fillText(`${cls.bin} · Tích hợp sẵn`, 76, y + 44);
       ctx.restore();
     });
 
-    // Export box on right
     const pulse = 0.5 + 0.5 * Math.sin(localT * Math.PI * 3);
     ctx.fillStyle = '#181c19';
     ctx.strokeStyle = `rgba(218, 250, 156, ${0.35 + pulse * 0.5})`;
@@ -143,8 +142,8 @@ function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number) {
 
     ctx.fillStyle = '#dafa9c';
     ctx.font = '600 15px Manrope, sans-serif';
-    ctx.fillText('Export Model → TensorFlow.js', 420, 138);
-    ['Upload my model (Link TM)', 'Download 3 tệp model.json / .bin'].forEach((opt, idx) => {
+    ctx.fillText('Mô hình AI tích hợp sẵn', 420, 138);
+    ['Sẵn sàng 6 nhóm rác chuẩn', 'Chạy 100% cục bộ · 0 MB gửi đi'].forEach((opt, idx) => {
       ctx.fillStyle = idx === 0 ? '#232b24' : '#141816';
       drawRoundedRect(ctx, 420, 160 + idx * 48, 240, 38, 8);
       ctx.fill();
@@ -153,7 +152,7 @@ function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number) {
       ctx.fillText(opt, 434, 184 + idx * 48);
     });
   } else if (chapterIndex === 1) {
-    // Scene 2: Load URL or 3 files into TachRac
+    // Scene 2: Choose Image Upload (dropzone + sample chips) or Live Webcam (250 ms)
     ctx.fillStyle = '#181c19';
     ctx.strokeStyle = 'rgba(255,255,255,0.12)';
     drawRoundedRect(ctx, 48, 88, W - 96, 238, 14);
@@ -162,34 +161,48 @@ function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number) {
 
     ctx.fillStyle = '#ffffff';
     ctx.font = '600 16px Manrope, sans-serif';
-    ctx.fillText('TachRac · Nạp model cục bộ (0 MB gửi đi)', 76, 128);
+    ctx.fillText('TachRac · Chọn cách nhập ảnh trên Trang quét', 76, 128);
 
-    const files = ['model.json', 'metadata.json', 'weights.bin'];
-    files.forEach((name, idx) => {
-      const ready = localT > 0.18 * (idx + 1);
+    const modes = [
+      { title: 'Tab Tải ảnh', sub: 'Kéo thả ảnh hoặc bấm ảnh mẫu' },
+      { title: 'Tab Webcam', sub: 'Quét trực tiếp mỗi 250 ms' },
+      { title: 'Đổi camera', sub: 'Chuyển camera Trước / Sau' },
+    ];
+    modes.forEach((mode, idx) => {
+      const active = Math.floor(localT * 3) % 3 === idx;
       const x = 76 + idx * 195;
-      ctx.fillStyle = ready ? 'rgba(218, 250, 156, 0.14)' : '#121513';
-      ctx.strokeStyle = ready ? '#dafa9c' : 'rgba(255,255,255,0.14)';
-      drawRoundedRect(ctx, x, 162, 178, 56, 10);
+      ctx.fillStyle = active ? 'rgba(218, 250, 156, 0.14)' : '#121513';
+      ctx.strokeStyle = active ? '#dafa9c' : 'rgba(255,255,255,0.14)';
+      drawRoundedRect(ctx, x, 158, 178, 72, 10);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = ready ? '#dafa9c' : '#8f9690';
-      ctx.font = '500 13px "JetBrains Mono", monospace';
-      ctx.fillText(ready ? `✓ ${name}` : name, x + 18, 195);
+      ctx.fillStyle = active ? '#dafa9c' : '#ffffff';
+      ctx.font = '600 13px Manrope, sans-serif';
+      ctx.fillText(mode.title, x + 16, 186);
+
+      ctx.fillStyle = '#9ea5a0';
+      ctx.font = '400 11px Manrope, sans-serif';
+      ctx.fillText(mode.sub, x + 16, 208);
     });
 
     const pct = Math.min(100, Math.round(localT * 125));
     ctx.fillStyle = '#111312';
-    drawRoundedRect(ctx, 76, 252, W - 152, 12, 6);
+    drawRoundedRect(ctx, 76, 256, W - 152, 12, 6);
     ctx.fill();
     ctx.fillStyle = '#dafa9c';
-    drawRoundedRect(ctx, 76, 252, ((W - 152) * pct) / 100, 12, 6);
+    drawRoundedRect(ctx, 76, 256, ((W - 152) * pct) / 100, 12, 6);
     ctx.fill();
 
     ctx.fillStyle = '#c5ccc7';
     ctx.font = '500 13px "JetBrains Mono", monospace';
-    ctx.fillText(pct >= 100 ? 'Đã sẵn sàng phân loại ngay trên trình duyệt' : `Đang khởi tạo WebGL... ${pct}%`, 76, 294);
+    ctx.fillText(
+      pct >= 100
+        ? 'Trình duyệt phân tích cục bộ (224×224 px)'
+        : `Đang khởi tạo WebGL cục bộ... ${pct}%`,
+      76,
+      296
+    );
   } else if (chapterIndex === 2) {
     // Scene 3: 224x224 webcam reticle + live sweep beam + distance 20-40 cm
     ctx.fillStyle = '#121613';

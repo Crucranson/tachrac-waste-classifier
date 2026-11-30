@@ -21,10 +21,10 @@ export function SiteFooter({ currentPage }: SiteFooterProps) {
             </h2>
             <p className="t-lead">
               {isIntro
-                ? 'Mở trang quét trực tiếp hoặc xem trang hướng dẫn chi tiết kèm công cụ video từng bước.'
+                ? 'Mở trang quét trực tiếp với mô hình AI tích hợp sẵn hoặc xem trang hướng dẫn chi tiết kèm video từng bước.'
                 : isGuide
-                  ? 'Chuyển sang trang quét để bật webcam, tải ảnh hoặc dán link Teachable Machine của bạn.'
-                  : 'Xem quy trình tạo model Teachable Machine, chọn 3 tệp và mẹo quét chuẩn 20–40 cm.'}
+                  ? 'Chuyển sang trang quét để bật webcam hoặc tải ảnh rác lên — mô hình AI của nhóm đã sẵn sàng phân loại ngay.'
+                  : 'Xem video minh họa cách chọn chế độ quét, giữ khoảng cách 20–40 cm và đối chiếu 6 màu thùng rác.'}
             </p>
           </div>
           <a

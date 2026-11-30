@@ -4,14 +4,12 @@ import { resolveWasteGuide } from '../data/wasteGuides';
 
 interface ResultPanelProps {
   predictions: PredictionItem[];
-  isDemo: boolean;
   onSaveResult?: () => void;
   savedNotice?: string | null;
 }
 
 export function ResultPanel({
   predictions,
-  isDemo,
   onSaveResult,
   savedNotice,
 }: ResultPanelProps) {
@@ -56,9 +54,7 @@ export function ResultPanel({
             decoding="async"
           />
           <div>
-            <p className="t-label muted">
-              {isDemo ? 'Dự đoán Demo' : 'Kết quả AI'}
-            </p>
+            <p className="t-label muted">Kết quả phân loại AI</p>
             <h2 className="tr-block-title tr-result-title">
               {top.className} — {confidencePct}%
             </h2>

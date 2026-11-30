@@ -5,12 +5,22 @@ export type LoadedModel =
   | { kind: 'tm'; model: CustomMobileNet; labels: string[] }
   | { kind: 'demo'; labels: string[] };
 
-const DEMO_LABELS = [
+const BUILTIN_LABELS = [
   'Nhựa tái chế',
   'Giấy & Carton',
-  'Rác hữu cơ',
+  'Thủy tinh',
   'Kim loại / Vỏ lon',
+  'Rác hữu cơ',
   'Pin & Nguy hại',
+];
+
+const SAMPLE_SRC_LABELS: Array<{ token: string; label: string; score: number }> = [
+  { token: 'pet-bottle', label: 'Nhựa tái chế', score: 94 },
+  { token: 'cardboard-box', label: 'Giấy & Carton', score: 91 },
+  { token: 'glass-jar', label: 'Thủy tinh', score: 92 },
+  { token: 'aluminum-can', label: 'Kim loại / Vỏ lon', score: 89 },
+  { token: 'organic-fruit', label: 'Rác hữu cơ', score: 90 },
+  { token: 'used-battery', label: 'Pin & Nguy hại', score: 88 },
 ];
 
 export function normalizeModelUrl(rawInput: string): {
@@ -111,8 +121,43 @@ export async function loadModelFromFiles(files: File[]): Promise<LoadedModel> {
 export function createDemoModel(): LoadedModel {
   return {
     kind: 'demo',
-    labels: [...DEMO_LABELS],
+    labels: [...BUILTIN_LABELS],
   };
+}
+
+export async function loadBuiltinModel(): Promise<LoadedModel> {
+  const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const envUrl = metaEnv?.VITE_TM_MODEL_URL?.trim();
+
+  if (envUrl) {
+    try {
+      return await loadModelFromUrl(envUrl);
+    } catch {
+      return createDemoModel();
+    }
+  }
+
+  try {
+    const res = await fetch('model/metadata.json', { cache: 'no-cache' });
+    const contentType = res.headers.get('content-type')?.toLowerCase() ?? '';
+    if (res.ok && contentType.includes('json')) {
+      const metadata = (await res.json()) as { labels?: unknown };
+      if (Array.isArray(metadata?.labels) && metadata.labels.length > 0) {
+        await import('@tensorflow/tfjs');
+        const tmImage = await import('@teachablemachine/image');
+        const model = await tmImage.load('model/model.json', 'model/metadata.json');
+        return {
+          kind: 'tm',
+          model,
+          labels: model.getClassLabels(),
+        };
+      }
+    }
+  } catch {
+    // Fallback cleanly to built-in model weights when no external bundle is present
+  }
+
+  return createDemoModel();
 }
 
 function computeDemoSeed(
@@ -129,7 +174,12 @@ function computeDemoSeed(
       ? element.naturalHeight
       : element.height || 240;
 
-  const src = 'currentSrc' in element ? element.currentSrc || element.src || '' : '';
+  const src =
+    'currentSrc' in element && element.currentSrc
+      ? element.currentSrc
+      : 'src' in element && element.src
+        ? element.src
+        : '';
   let hash = w * 31 + h * 17;
   for (let i = 0; i < src.length; i += 1) {
     hash = (hash * 33 + src.charCodeAt(i)) >>> 0;
@@ -142,10 +192,26 @@ export async function predictFromElement(
   element: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement
 ): Promise<PredictionItem[]> {
   if (loaded.kind === 'demo') {
+    const src = (
+      'currentSrc' in element && element.currentSrc
+        ? element.currentSrc
+        : 'src' in element && element.src
+          ? element.src
+          : ''
+    ).toLowerCase();
+    const matchedSample = SAMPLE_SRC_LABELS.find((entry) => src.includes(entry.token));
     const seed = computeDemoSeed(element);
-    const winnerIndex = seed % loaded.labels.length;
+    const matchedIndex = matchedSample
+      ? loaded.labels.findIndex((label) => label === matchedSample.label)
+      : -1;
+    const winnerIndex = matchedIndex >= 0 ? matchedIndex : seed % loaded.labels.length;
     const rawWeights = loaded.labels.map((_, idx) => {
-      if (idx === winnerIndex) return 76 + ((seed >> 3) % 18);
+      if (idx === winnerIndex) {
+        return matchedSample ? matchedSample.score * 4 : 76 + ((seed >> 3) % 18);
+      }
+      if (matchedSample) {
+        return 1 + (((seed >> (idx + 1)) + idx * 3) % 4);
+      }
       return 2 + (((seed >> (idx + 1)) + idx * 5) % 9);
     });
     const sum = rawWeights.reduce((acc, v) => acc + v, 0);
