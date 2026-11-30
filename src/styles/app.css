@@ -245,10 +245,10 @@ footer.footer--statement {
 }
 
 /* Interactive Scanner Split (left text/controls flush on container left line, right panel on split line) */
-#guide .section-head {
+#ai-mistakes .section-head {
   margin-bottom: var(--s-5);
 }
-#guide .rows > li {
+#ai-mistakes .rows > li {
   padding-block: 10px;
 }
 @media (min-width: 1024px) {
@@ -258,52 +258,52 @@ footer.footer--statement {
   }
 }
 @media (max-width: 639px) {
-  main > section#scanner {
+  main > section#scanner,
+  main > section#ai-mistakes,
+  main > section#team {
     --hm: 2;
   }
-  #how-it-works .section-head,
-  #guide .section-head,
-  #faq .section-head {
+  #how-to-use .section-head,
+  #ai-mistakes .section-head,
+  #team .section-head {
     margin-bottom: var(--s-4);
   }
-  #how-it-works .card {
+  #how-to-use .card,
+  #team .card {
     padding: 12px var(--s-4);
     gap: var(--s-1);
   }
-  #how-it-works .grid {
+  #how-to-use .grid,
+  #team .grid {
     row-gap: var(--s-3);
   }
-  #how-it-works .tr-stats-row {
+  #how-to-use .tr-stats-row {
     margin-top: var(--s-4);
     gap: var(--s-3) var(--gutter);
   }
-  #guide .rows > li {
+  #ai-mistakes .rows > li {
     padding-block: 10px;
-  }
-  #faq .faq > .faq__item {
-    padding-block: 10px;
-    gap: 4px;
   }
 }
 
 .tr-controls-col {
   display: grid;
-  gap: var(--s-5);
+  gap: var(--s-4);
   align-content: start;
 }
 
 .tr-control-block {
   display: grid;
-  gap: var(--s-3);
+  gap: var(--s-2);
 }
 
 .tr-stage-panel {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  padding: var(--s-5);
+  padding: 12px var(--s-4);
   display: grid;
-  gap: var(--s-4);
+  gap: 10px;
 }
 @media (max-width: 639px) {
   .tr-stage-panel {
@@ -596,4 +596,15 @@ footer.footer--statement {
   width: 100%;
   height: auto;
   display: block;
+}
+
+.tr-bin-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.tr-team-note {
+  margin-top: var(--s-6);
+  max-width: 68ch;
 }
