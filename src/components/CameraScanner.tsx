@@ -127,19 +127,29 @@ export function CameraScanner({
 
   return (
     <div className="stack-3">
-      <div className="tr-video-wrap">
+      <div className={`tr-video-wrap ${isActive ? 'is-scanning' : ''}`}>
         <video
           ref={videoRef}
           muted
           playsInline
           style={{ display: isActive ? 'block' : 'none' }}
         />
-        {!isActive ? (
+        {isActive ? (
+          <>
+            <div className="tr-scan-reticle" aria-hidden="true">
+              <div className="tr-scan-beam" />
+            </div>
+            <span className="tr-scan-badge">
+              <span className="tr-live-dot" aria-hidden="true" />
+              Đang quét trực tiếp
+            </span>
+          </>
+        ) : (
           <div className="tr-empty-box">
             <Camera size={28} aria-hidden="true" />
             <p className="t-small">Nhấn Bật webcam để quét rác theo thời gian thực ngay trên trình duyệt.</p>
           </div>
-        ) : null}
+        )}
       </div>
 
       {cameraError ? (

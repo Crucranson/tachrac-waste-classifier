@@ -1,6 +1,10 @@
 /* Scoped styles for TachRac interactive Teachable Machine workspace & hero UI frame.
    Uses only tasteskill design tokens (--bg, --surface, --ink, --muted, --accent, --action, --line, --r-*, --s-*). */
 
+:root {
+  --tr-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 /* Keep primary CTA styling consistent on footer--statement with dark page palette */
 footer.footer--statement {
   --action: var(--p-action);
@@ -129,6 +133,7 @@ footer.footer--statement {
 .tr-win__pill {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   height: 26px;
   padding: 0 10px;
   border-radius: 7px;
@@ -136,6 +141,14 @@ footer.footer--statement {
   color: #ffffff;
   font-size: 13px;
   font-weight: 500;
+}
+.tr-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #dafa9c;
+  flex: none;
+  animation: trLivePulse 2.2s ease-in-out infinite;
 }
 .tr-win__rows {
   display: grid;
@@ -214,6 +227,7 @@ footer.footer--statement {
   font: 400 14px/1.4 var(--font-text);
   text-align: left;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 18px 44px -20px rgb(0 0 0 / 0.45);
+  animation: trNoteEnter 420ms var(--tr-ease-out) 220ms both;
 }
 .tr-note__top {
   display: flex;
@@ -364,10 +378,19 @@ main > section.tr-scanner-page {
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+  transition:
+    background-color 150ms var(--tr-ease-out),
+    color 150ms var(--tr-ease-out),
+    border-color 150ms var(--tr-ease-out),
+    transform 90ms var(--tr-ease-out);
 }
-.tr-tab:hover {
-  border-color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .tr-tab:hover {
+    border-color: var(--ink);
+  }
+}
+.tr-tab:active {
+  transform: scale(0.98);
 }
 .tr-tab[aria-selected="true"] {
   background: var(--action);
@@ -446,6 +469,15 @@ main > section.tr-scanner-page {
   border: 1px solid var(--line);
   font-size: var(--t-label);
   color: var(--ink);
+  transition:
+    border-color 150ms var(--tr-ease-out),
+    transform 150ms var(--tr-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tr-label-chip:hover {
+    border-color: var(--line-strong);
+    transform: translateY(-1px);
+  }
 }
 
 .tr-video-wrap {
@@ -457,6 +489,10 @@ main > section.tr-scanner-page {
   aspect-ratio: 16 / 10;
   display: grid;
   place-items: center;
+  transition: border-color 180ms var(--tr-ease-out);
+}
+.tr-video-wrap.is-scanning {
+  border-color: color-mix(in oklab, var(--accent) 55%, transparent);
 }
 .tr-video-wrap video,
 .tr-video-wrap img {
@@ -464,6 +500,57 @@ main > section.tr-scanner-page {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+.tr-preview-img {
+  transition:
+    opacity 240ms var(--tr-ease-out),
+    transform 240ms var(--tr-ease-out);
+}
+@starting-style {
+  .tr-preview-img {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.tr-scan-reticle {
+  position: absolute;
+  inset: 14px;
+  pointer-events: none;
+  border-radius: var(--r-sm);
+  border: 1px dashed color-mix(in oklab, var(--accent) 45%, transparent);
+  overflow: hidden;
+}
+.tr-scan-beam {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: trScanSweep 2.4s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+}
+.tr-scan-beam::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+.tr-scan-badge {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgb(15 15 15 / 0.82);
+  border: 1px solid color-mix(in oklab, var(--accent) 40%, transparent);
+  color: #ffffff;
+  font: 500 12px/1 var(--font-mono);
+  pointer-events: none;
 }
 .tr-empty-box {
   padding: var(--s-4);
@@ -482,10 +569,20 @@ main > section.tr-scanner-page {
   gap: var(--s-3);
   justify-items: start;
   background: var(--surface);
-  transition: border-color var(--dur) var(--ease);
+  transition:
+    border-color 160ms var(--tr-ease-out),
+    background-color 160ms var(--tr-ease-out),
+    transform 180ms var(--tr-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tr-dropzone:hover {
+    border-color: color-mix(in oklab, var(--ink) 45%, transparent);
+  }
 }
 .tr-dropzone.is-drag {
   border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 8%, var(--surface));
+  transform: scale(0.992);
 }
 .tr-file-input {
   position: absolute;
@@ -536,6 +633,18 @@ main > section.tr-scanner-page {
   font-size: var(--t-small);
 }
 
+.tr-result-card {
+  transition:
+    opacity 220ms var(--tr-ease-out),
+    transform 220ms var(--tr-ease-out);
+}
+@starting-style {
+  .tr-result-card {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
 .tr-bars {
   display: grid;
   gap: var(--s-2);
@@ -556,10 +665,22 @@ main > section.tr-scanner-page {
   overflow: hidden;
 }
 .tr-bar-fill {
+  width: 100%;
   height: 100%;
   border-radius: 999px;
+  background: color-mix(in oklab, var(--ink) 38%, transparent);
+  transform-origin: left center;
+  transition:
+    transform 220ms var(--tr-ease-out),
+    background-color 180ms var(--tr-ease-out);
+}
+.tr-bar-fill--top {
   background: var(--accent);
-  transition: width 180ms var(--ease);
+}
+@starting-style {
+  .tr-bar-fill {
+    transform: scaleX(0.06);
+  }
 }
 
 .tr-guide-list {
@@ -631,4 +752,109 @@ main > section.tr-scanner-page {
 .tr-team-note {
   margin-top: var(--s-6);
   max-width: 68ch;
+}
+
+.tr-history-list > li {
+  transition:
+    opacity 180ms var(--tr-ease-out),
+    transform 180ms var(--tr-ease-out);
+}
+@starting-style {
+  .tr-history-list > li {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.tr-saved-notice {
+  color: var(--accent);
+  transition:
+    opacity 180ms var(--tr-ease-out),
+    transform 180ms var(--tr-ease-out);
+}
+@starting-style {
+  .tr-saved-notice {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes trNoteEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes trFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes trLivePulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes trScanSweep {
+  0%,
+  100% {
+    transform: translateY(-45%);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(45%);
+    opacity: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tr-note {
+    animation: trFadeIn 220ms var(--tr-ease-out) both;
+  }
+  .tr-live-dot {
+    animation: none;
+    transform: none;
+  }
+  .tr-scan-beam {
+    display: none;
+  }
+  .tr-tab:active,
+  .tr-dropzone.is-drag,
+  .tr-label-chip:hover {
+    transform: none;
+  }
+  .tr-bar-fill {
+    transition: none;
+  }
+  .tr-result-card,
+  .tr-preview-img,
+  .tr-history-list > li,
+  .tr-saved-notice {
+    transition-property: opacity;
+  }
+  @starting-style {
+    .tr-result-card,
+    .tr-preview-img,
+    .tr-history-list > li,
+    .tr-saved-notice {
+      opacity: 0;
+      transform: none;
+    }
+  }
 }

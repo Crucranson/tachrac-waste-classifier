@@ -32,7 +32,7 @@ export function ResultPanel({
   const guide = resolveWasteGuide(top.className);
 
   return (
-    <div className="tr-control-block">
+    <div className="tr-control-block tr-result-card">
       <div className="tr-result-top">
         <div>
           <p className="t-label muted">
@@ -74,8 +74,9 @@ export function ResultPanel({
       </div>
 
       <div className="tr-bars" aria-label="Xác suất từng nhãn">
-        {predictions.map((item) => {
+        {predictions.map((item, index) => {
           const pct = Math.round(item.probability * 100);
+          const scale = Math.max(0, Math.min(1, item.probability));
           return (
             <div key={item.className} className="tr-bar-item">
               <div className="tr-bar-meta">
@@ -83,7 +84,10 @@ export function ResultPanel({
                 <span className="mono">{pct}%</span>
               </div>
               <div className="tr-bar-track">
-                <div className="tr-bar-fill" style={{ width: `${pct}%` }} />
+                <div
+                  className={`tr-bar-fill ${index === 0 ? 'tr-bar-fill--top' : ''}`}
+                  style={{ transform: `scaleX(${scale})` }}
+                />
               </div>
             </div>
           );
@@ -97,7 +101,7 @@ export function ResultPanel({
             Lưu kết quả phân loại
           </button>
           {savedNotice ? (
-            <span className="t-small" style={{ color: 'var(--accent)' }}>
+            <span className="t-small tr-saved-notice">
               <CheckCircle2
                 size={15}
                 style={{ display: 'inline', verticalAlign: '-2px', marginRight: '4px' }}

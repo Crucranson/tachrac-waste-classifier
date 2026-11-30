@@ -111,6 +111,7 @@ export function ImageUploader({
         <div className="tr-video-wrap">
           <img
             ref={imgRef}
+            className="tr-preview-img"
             src={previewUrl}
             alt="Ảnh rác cần phân loại"
             onLoad={() => void runPredictOnImage()}

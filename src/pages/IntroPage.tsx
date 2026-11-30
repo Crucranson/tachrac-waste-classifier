@@ -104,7 +104,10 @@ export default function IntroPage() {
                     <div className="tr-win__main">
                       <div className="tr-win__head">
                         <p className="tr-win__head-title">Kết quả nhận diện</p>
-                        <span className="tr-win__pill">WebGL cục bộ</span>
+                        <span className="tr-win__pill">
+                          <span className="tr-live-dot" aria-hidden="true" />
+                          WebGL cục bộ
+                        </span>
                       </div>
                       <div className="tr-win__rows">
                         <div className="tr-win__row">
