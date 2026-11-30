@@ -7,12 +7,22 @@ footer.footer--statement {
   --action-ink: var(--p-action-ink);
 }
 
-/* Hero collage preview window (inside .hero__art sage ground) */
+/* Hero collage preview window (inside .hero__art sage ground + grain-gradient effect) */
 .hero__art {
   background:
     radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface) 80%, white), transparent 70%),
     radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 80%, var(--ground-accent)), transparent 70%),
     var(--ground-bg);
+}
+.hero__art > .frame__fx,
+.tr-fx-stage > .frame__fx {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.hero__art > .ly-piece--main {
+  z-index: 1;
 }
 .hero__art > .ly-piece--note {
   left: var(--s-6);
@@ -244,21 +254,35 @@ footer.footer--statement {
   color: #141816;
 }
 
-/* Interactive Scanner Split (left text/controls flush on container left line, right panel on split line) */
+/* Dedicated Scanner Page + Interactive Workspace */
+main > section.tr-scanner-page {
+  height: auto;
+  min-height: 100svh;
+  padding-top: calc(var(--nav) + var(--hgap));
+}
+.tr-fx-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  padding: 14px;
+  background: var(--ground-bg, #c8d3c4);
+  --fx-bg: var(--ground-bg);
+  --fx-surface: var(--ground-surface);
+  --fx-ink: var(--ground-ink);
+  --fx-accent: var(--ground-accent);
+}
+#bin-guide .rows > li {
+  padding-block: 10px;
+}
+
 #ai-mistakes .section-head {
   margin-bottom: var(--s-5);
 }
 #ai-mistakes .rows > li {
   padding-block: 10px;
 }
-@media (min-width: 1024px) {
-  main > section#scanner {
-    height: auto;
-    min-height: 100svh;
-  }
-}
 @media (max-width: 639px) {
-  main > section#scanner,
   main > section#ai-mistakes,
   main > section#team {
     --hm: 2;

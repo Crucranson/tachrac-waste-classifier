@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TachRac: Phân loại rác bằng Teachable Machine trên trình duyệt</title>
-<meta name="description" content="Ứng dụng web phân loại rác sử dụng model TensorFlow.js từ Teachable Machine qua webcam hoặc ảnh tải lên, xử lý hoàn toàn trên thiết bị của bạn.">
+<title>TachRac: AI phân loại rác bằng Teachable Machine trên trình duyệt</title>
+<meta name="description" content="Trang giới thiệu TachRac — website phân loại rác bằng Teachable Machine qua webcam hoặc ảnh tải lên, kèm hướng dẫn sử dụng, trường hợp AI dễ đoán sai và thông tin nhóm.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="TachRac: Phân loại rác bằng Teachable Machine trên trình duyệt">
-<meta property="og:description" content="Quét webcam hoặc tải ảnh rác để nhận diện loại rác và hướng dẫn bỏ đúng thùng ngay trên trình duyệt.">
+<meta property="og:title" content="TachRac: AI phân loại rác bằng Teachable Machine trên trình duyệt">
+<meta property="og:description" content="Nhận diện rác qua webcam hoặc ảnh tải lên hoàn toàn trên trình duyệt bằng TensorFlow.js.">
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="assets/layout/layout.css">
 <link rel="stylesheet" href="assets/icons/icon.css">
 <link rel="stylesheet" href="assets/moments/counter-rolls/moment.css">
+<link rel="stylesheet" href="assets/moments/cursor-spotlight/moment.css">
 <style>
 :root {
   --p-bg: #0f0f0f; --p-surface: #1a1a1a; --p-ink: #ffffff; --p-muted: #8f8f8f;
@@ -45,14 +46,13 @@
 <link rel="modulepreload" href="assets/moments/moments.js">
 <link rel="modulepreload" href="assets/moments/lib.js">
 <link rel="modulepreload" href="assets/moments/counter-rolls/moment.js">
+<link rel="modulepreload" href="assets/moments/cursor-spotlight/moment.js">
 </head>
 <body>
-<!-- type: software
+<!-- type: software (intro page)
      deal: hero collage, nav nav-mega, close close-type, footer footer-statement, rhythm surface-pairs, buttons solid, mark wordmark, ground sage
-     palette: soot-pale-lime (#0f0f0f bg, #1a1a1a surface, #ffffff ink, #dafa9c accent)
-     type: manrope (chosen from start.mjs types -page software because the first 3 dealt pairings lacked Vietnamese Latin Extended diacritics)
-     moments: counter-rolls in #how-it-works -->
-<div style="display:none"></div>
+     effects: grain-gradient (hero), edge-glow (cards)
+     moments: cursor-spotlight (hero), counter-rolls (#how-to-use) -->
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

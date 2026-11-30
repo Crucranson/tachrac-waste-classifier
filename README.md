@@ -6,17 +6,20 @@ TachRac dùng model huấn luyện bằng [Teachable Machine](https://teachablem
 
 ## 🔗 Link website
 
-**https://feurispt2.github.io/tachrac-waste-classifier/**
+- **Trang giới thiệu:** https://feurispt2.github.io/tachrac-waste-classifier/
+- **Trang quét trực tiếp:** https://feurispt2.github.io/tachrac-waste-classifier/scanner.html
 
 Mở trên điện thoại: quét mã QR dẫn tới link trên bằng camera điện thoại (hoặc tạo mã QR tại qr-code-generator.com từ link trên).
 
-## Website có 5 phần
+## Cấu trúc 2 trang & 5 phần
 
-1. **Giới thiệu** — tên AI, việc nó làm, dành cho ai.
-2. **Khung dùng thử** — bật camera (đổi camera trước/sau) hoặc tải ảnh, hiện lớp AI đoán và tỉ lệ %.
-3. **Hướng dẫn dùng** — đưa vật thể nào, đứng cách bao xa (20–40 cm), mẹo để AI đoán đúng.
-4. **AI sai khi nào?** — các trường hợp AI hay sai mà nhóm tìm ra.
-5. **Thành viên nhóm**.
+- **Trang giới thiệu (`index.html`)**:
+  1. **Giới thiệu** — tên AI, việc nó làm, dành cho ai (kèm hiệu ứng WebGL `grain-gradient` & `cursor-spotlight`).
+  2. **Hướng dẫn dùng** — đưa vật thể nào, đứng cách bao xa (20–40 cm), mẹo để AI đoán đúng (kèm hiệu ứng `edge-glow` & `counter-rolls`).
+  3. **AI sai khi nào?** — các trường hợp AI hay sai mà nhóm tìm ra.
+  4. **Thành viên nhóm**.
+- **Trang quét rác (`scanner.html`)**:
+  5. **Khung dùng thử riêng biệt** — bật camera (đổi camera trước/sau) hoặc tải ảnh, gắn link/3 tệp model Teachable Machine, hiện lớp AI đoán, tỉ lệ % và tra cứu nhanh 6 màu thùng rác.
 
 Tính năng thêm: Chế độ Demo (dùng thử khi chưa có model), nạp model bằng link hoặc 3 tệp, cảnh báo khi độ tin cậy < 60%, lịch sử quét lưu trong trình duyệt.
 
