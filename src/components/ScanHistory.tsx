@@ -18,8 +18,11 @@ export function ScanHistory({ records, onClear }: ScanHistoryProps) {
       >
         <div className="tr-block-head">
           <h2 className="tr-block-title">Lịch sử</h2>
-          <span className="t-label muted">0 lượt</span>
+          <span className="tr-label-chip">Cookie · 0 lượt</span>
         </div>
+        <p className="t-small muted">
+          Kết quả và lịch sử quét được lưu tự động trong Cookie trình duyệt (30 ngày, 0 MB gửi máy chủ).
+        </p>
       </div>
     );
   }

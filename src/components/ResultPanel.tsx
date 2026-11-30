@@ -4,12 +4,14 @@ import { resolveWasteGuide } from '../data/wasteGuides';
 
 interface ResultPanelProps {
   predictions: PredictionItem[];
+  restoredFromCookie?: boolean;
   onSaveResult?: () => void;
   savedNotice?: string | null;
 }
 
 export function ResultPanel({
   predictions,
+  restoredFromCookie = false,
   onSaveResult,
   savedNotice,
 }: ResultPanelProps) {
@@ -54,7 +56,11 @@ export function ResultPanel({
             decoding="async"
           />
           <div>
-            <p className="t-label muted">Kết quả phân loại AI</p>
+            <p className="t-label muted">
+              {restoredFromCookie
+                ? 'Kết quả gần nhất (khôi phục từ Cookie)'
+                : 'Kết quả phân loại AI'}
+            </p>
             <h2 className="tr-block-title tr-result-title">
               {top.className} — {confidencePct}%
             </h2>
@@ -121,7 +127,9 @@ export function ResultPanel({
               />
               {savedNotice}
             </span>
-          ) : null}
+          ) : (
+            <span className="tr-label-chip">Tự lưu Cookie · 30 ngày</span>
+          )}
         </div>
       ) : null}
     </div>

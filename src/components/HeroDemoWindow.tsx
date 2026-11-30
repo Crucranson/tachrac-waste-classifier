@@ -13,6 +13,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import { WASTE_GUIDE_LIST } from '../data/wasteGuides';
+import {
+  DEMO_HISTORY_COOKIE_NAME,
+  deleteCookieValue,
+  loadRawCookieJson,
+  saveRawCookieJson,
+} from '../services/historyStorage';
 
 type DemoView = 'scan' | 'bins' | 'tips' | 'history';
 type WasteGroupFilter = 'all' | 'recycle' | 'organic';
@@ -118,23 +124,40 @@ interface DemoLogEntry {
   time: string;
 }
 
+const DEFAULT_DEMO_HISTORY: DemoLogEntry[] = [
+  {
+    id: 'init-1',
+    sampleId: 'pet',
+    label: 'Chai nhựa PET',
+    confidence: 94,
+    binFull: 'Thùng xanh dương',
+    dotColor: '#3b82f6',
+    thumb: 'demo/pet-bottle.svg',
+    time: 'Vừa xong',
+  },
+];
+
+function loadInitialDemoHistory(): DemoLogEntry[] {
+  const saved = loadRawCookieJson<DemoLogEntry[]>(DEMO_HISTORY_COOKIE_NAME);
+  if (!Array.isArray(saved)) return DEFAULT_DEMO_HISTORY;
+  const valid = saved.filter(
+    (entry): entry is DemoLogEntry =>
+      typeof entry === 'object' &&
+      entry !== null &&
+      typeof entry.id === 'string' &&
+      typeof entry.sampleId === 'string' &&
+      typeof entry.label === 'string' &&
+      typeof entry.confidence === 'number'
+  );
+  return valid;
+}
+
 export function HeroDemoWindow() {
   const [samples, setSamples] = useState<DemoSample[]>(INITIAL_SAMPLES);
   const [view, setView] = useState<DemoView>('scan');
   const [groupFilter, setGroupFilter] = useState<WasteGroupFilter>('all');
   const [selectedId, setSelectedId] = useState<string>('pet');
-  const [history, setHistory] = useState<DemoLogEntry[]>([
-    {
-      id: 'init-1',
-      sampleId: 'pet',
-      label: 'Chai nhựa PET',
-      confidence: 94,
-      binFull: 'Thùng xanh dương',
-      dotColor: '#3b82f6',
-      thumb: 'demo/pet-bottle.svg',
-      time: 'Vừa xong',
-    },
-  ]);
+  const [history, setHistory] = useState<DemoLogEntry[]>(loadInitialDemoHistory);
 
   const selected = samples.find((item) => item.id === selectedId) ?? samples[0];
 
@@ -151,7 +174,7 @@ export function HeroDemoWindow() {
         hour: '2-digit',
         minute: '2-digit',
       });
-      return [
+      const next = [
         {
           id: `${sample.id}-${Date.now()}`,
           sampleId: sample.id,
@@ -164,6 +187,8 @@ export function HeroDemoWindow() {
         },
         ...prev.filter((entry) => entry.sampleId !== sample.id).slice(0, 4),
       ];
+      saveRawCookieJson(DEMO_HISTORY_COOKIE_NAME, next);
+      return next;
     });
   };
 
@@ -435,7 +460,10 @@ export function HeroDemoWindow() {
                     <button
                       type="button"
                       className="tr-win__link-btn"
-                      onClick={() => setHistory([])}
+                      onClick={() => {
+                        deleteCookieValue(DEMO_HISTORY_COOKIE_NAME);
+                        setHistory([]);
+                      }}
                     >
                       <RotateCcw size={12} aria-hidden="true" />
                       Xóa

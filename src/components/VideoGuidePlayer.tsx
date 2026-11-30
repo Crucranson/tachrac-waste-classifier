@@ -36,7 +36,7 @@ const CHAPTERS: Chapter[] = [
     startSec: 18,
     endSec: 24,
     title: '4. Đọc tỉ lệ % & bỏ đúng thùng rác',
-    caption: 'Từ 80% trở lên là ổn định; đối chiếu màu thùng gợi ý và lưu lịch sử cục bộ.',
+    caption: 'Từ 80% trở lên là ổn định; đối chiếu màu thùng và tự lưu lịch sử qua Cookie.',
   },
 ];
 

@@ -24,7 +24,7 @@ const SCAN_METHODS = [
     points: [
       'Chuyển sang tab Webcam, nhấn Bật webcam và cấp quyền camera.',
       'Trên điện thoại, bấm Đổi camera (Sau/Trước) để hướng thẳng vào món rác.',
-      'AI phân tích khung hình mỗi 250 ms; bấm Lưu kết quả khi nhãn ổn định.',
+      'AI phân tích khung hình mỗi 250 ms; kết quả & lịch sử được lưu qua Cookie trình duyệt (30 ngày).',
     ],
   },
   {

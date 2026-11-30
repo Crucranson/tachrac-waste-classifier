@@ -8,7 +8,14 @@ import {
   loadBuiltinModel,
   type LoadedModel,
 } from '../services/tmModel';
-import { appendHistory, clearHistory, loadHistory } from '../services/historyStorage';
+import {
+  appendHistory,
+  clearHistory,
+  clearLastResult,
+  loadHistory,
+  loadLastResult,
+  saveLastResult,
+} from '../services/historyStorage';
 import { BuiltinModelCard } from '../components/BuiltinModelCard';
 import { CameraScanner } from '../components/CameraScanner';
 import { ImageUploader } from '../components/ImageUploader';
@@ -23,8 +30,14 @@ export default function ScannerPage() {
   const [modelLoading, setModelLoading] = useState(true);
 
   const [scanTab, setScanTab] = useState<'camera' | 'image'>('image');
-  const [predictions, setPredictions] = useState<PredictionItem[]>([]);
-  const [lastSource, setLastSource] = useState<'camera' | 'image'>('image');
+  const [initialRestored] = useState(() => loadLastResult());
+  const [predictions, setPredictions] = useState<PredictionItem[]>(
+    () => initialRestored?.predictions ?? []
+  );
+  const [lastSource, setLastSource] = useState<'camera' | 'image'>(
+    () => initialRestored?.source ?? 'image'
+  );
+  const [restoredFromCookie, setRestoredFromCookie] = useState(() => initialRestored !== null);
   const [history, setHistory] = useState<ScanRecord[]>(() => loadHistory());
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
@@ -63,7 +76,13 @@ export default function ScannerPage() {
     (items: PredictionItem[], source: 'camera' | 'image') => {
       setPredictions(items);
       setLastSource(source);
+      setRestoredFromCookie(false);
       setSavedNotice(null);
+      saveLastResult({
+        predictions: items,
+        source,
+        timestamp: Date.now(),
+      });
     },
     []
   );
@@ -71,25 +90,35 @@ export default function ScannerPage() {
   const savePredictionRecord = useCallback(
     (items: PredictionItem[], source: 'camera' | 'image') => {
       if (items.length === 0) return;
+      const now = Date.now();
       const top = items[0];
       const guide = resolveWasteGuide(top.className);
       const record: ScanRecord = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        timestamp: Date.now(),
+        id: `${now}-${Math.random().toString(36).slice(2, 7)}`,
+        timestamp: now,
         className: top.className,
         categoryId: guide.categoryId,
         probability: top.probability,
         source,
       };
+      saveLastResult({
+        predictions: items,
+        source,
+        timestamp: now,
+      });
       setHistory(appendHistory(record));
-      setSavedNotice('Đã lưu vào lịch sử');
+      setRestoredFromCookie(false);
+      setSavedNotice('Đã lưu vào Cookie (30 ngày)');
     },
     []
   );
 
   const handleClearHistory = useCallback(() => {
     clearHistory();
+    clearLastResult();
     setHistory([]);
+    setSavedNotice(null);
+    setRestoredFromCookie(false);
   }, []);
 
   return (
@@ -170,6 +199,7 @@ export default function ScannerPage() {
               <div className="span-6 tr-stage-col">
                 <ResultPanel
                   predictions={predictions}
+                  restoredFromCookie={restoredFromCookie}
                   savedNotice={savedNotice}
                   onSaveResult={() => savePredictionRecord(predictions, lastSource)}
                 />
