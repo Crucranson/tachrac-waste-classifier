@@ -6,9 +6,9 @@ TachRac dùng model huấn luyện bằng [Teachable Machine](https://teachablem
 
 ## 🔗 Link website
 
-**https://&lt;tên-github&gt;.github.io/&lt;tên-repo&gt;/**  ← thay bằng link thật sau khi bật GitHub Pages
+**https://feurispt2.github.io/tachrac-waste-classifier/**
 
-Mở trên điện thoại: dán link vào một trang tạo mã QR (ví dụ qr-code-generator.com) rồi quét bằng camera điện thoại.
+Mở trên điện thoại: quét mã QR dẫn tới link trên bằng camera điện thoại (hoặc tạo mã QR tại qr-code-generator.com từ link trên).
 
 ## Website có 5 phần
 
