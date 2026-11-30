@@ -70,30 +70,30 @@ function buildSharpScriptCanvas(dpr: number): {
   ctx.save();
   ctx.scale(dpr, dpr);
 
-  ctx.font = '700 96px "Pixelify Sans", "Tiny5", "JetBrains Mono", monospace';
+  ctx.font = '700 76px "Syne", "Manrope", system-ui, sans-serif';
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'center';
 
   const text = 'TachRac';
   const centerX = LOGICAL_WIDTH / 2;
-  const baselineY = 112;
+  const baselineY = 104;
 
-  const grad = ctx.createLinearGradient(centerX - 190, 26, centerX + 190, baselineY);
+  const grad = ctx.createLinearGradient(centerX - 185, 32, centerX + 185, baselineY);
   grad.addColorStop(0, '#ffffff');
-  grad.addColorStop(0.55, '#ecfccb');
+  grad.addColorStop(0.58, '#ecfccb');
   grad.addColorStop(1, '#dafa9c');
 
-  ctx.shadowColor = 'rgba(218, 250, 156, 0.34)';
+  ctx.shadowColor = 'rgba(218, 250, 156, 0.32)';
   ctx.shadowBlur = 16;
   ctx.fillStyle = grad;
   ctx.fillText(text, centerX, baselineY);
 
-  // Crisp pixel accent rule beneath the pixel wordmark
+  // Clean hairline accent beneath the wordmark with subtle pixel end caps
   ctx.shadowBlur = 6;
-  ctx.fillStyle = 'rgba(218, 250, 156, 0.72)';
-  ctx.fillRect(centerX - 168, baselineY + 11, 336, 3);
-  ctx.fillRect(centerX - 176, baselineY + 11, 4, 3);
-  ctx.fillRect(centerX + 172, baselineY + 11, 4, 3);
+  ctx.fillStyle = 'rgba(218, 250, 156, 0.65)';
+  ctx.fillRect(centerX - 156, baselineY + 13, 312, 2);
+  ctx.fillRect(centerX - 163, baselineY + 12, 3, 4);
+  ctx.fillRect(centerX + 160, baselineY + 12, 3, 4);
 
   ctx.restore();
 
@@ -312,11 +312,11 @@ export function TachRacScriptReveal() {
       if (document.fonts?.load) {
         try {
           await Promise.race([
-            document.fonts.load('700 96px "Pixelify Sans"'),
+            document.fonts.load('700 76px "Syne"'),
             new Promise((resolve) => setTimeout(resolve, 450)),
           ]);
         } catch {
-          // Proceed with fallback pixel/monospace font metrics
+          // Proceed with fallback sans-serif font metrics
         }
       }
       runAnimation();
