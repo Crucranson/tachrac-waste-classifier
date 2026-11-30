@@ -635,20 +635,29 @@ main > section.tr-scanner-page {
   --fx-ink: var(--ground-ink);
   --fx-accent: var(--ground-accent);
 }
+main > section#ai-mistakes.tr-mistakes-heading-only {
+  height: auto;
+  min-height: 0;
+  padding-block: var(--s-8);
+}
 #ai-mistakes .section-head {
-  margin-bottom: var(--s-5);
+  margin-bottom: 0;
+}
+@media (max-width: 639px) {
+  main > section#ai-mistakes.tr-mistakes-heading-only {
+    --hm: 1;
+    padding-block: var(--s-6);
+  }
 }
 #ai-mistakes .rows > li {
   padding: 10px 12px;
   border-radius: var(--r-sm);
 }
 @media (max-width: 639px) {
-  main > section#ai-mistakes,
   main > section#team {
     --hm: 2;
   }
   #how-to-use .section-head,
-  #ai-mistakes .section-head,
   #team .section-head {
     margin-bottom: var(--s-4);
   }
