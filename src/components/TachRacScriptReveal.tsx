@@ -27,7 +27,7 @@ export const WORDMARK_PRESETS: WordmarkPreset[] = [
     fontFamily: '"Syne", "Manrope", system-ui, sans-serif',
     fontSize: 76,
     fontWeight: 700,
-    durationMs: 2400,
+    durationMs: 1150,
   },
   {
     id: 'scanline-sweep',
@@ -36,7 +36,7 @@ export const WORDMARK_PRESETS: WordmarkPreset[] = [
     fontFamily: '"Unbounded", "Manrope", system-ui, sans-serif',
     fontSize: 64,
     fontWeight: 700,
-    durationMs: 2100,
+    durationMs: 950,
   },
   {
     id: 'kinetic-split',
@@ -45,7 +45,7 @@ export const WORDMARK_PRESETS: WordmarkPreset[] = [
     fontFamily: '"Outfit", "Manrope", system-ui, sans-serif',
     fontSize: 82,
     fontWeight: 700,
-    durationMs: 1850,
+    durationMs: 880,
   },
   {
     id: 'optical-lock',
@@ -54,7 +54,7 @@ export const WORDMARK_PRESETS: WordmarkPreset[] = [
     fontFamily: '"Chakra Petch", "Manrope", system-ui, sans-serif',
     fontSize: 80,
     fontWeight: 700,
-    durationMs: 1950,
+    durationMs: 980,
   },
   {
     id: 'dot-halftone',
@@ -63,7 +63,7 @@ export const WORDMARK_PRESETS: WordmarkPreset[] = [
     fontFamily: '"Bricolage Grotesque", "Manrope", system-ui, sans-serif',
     fontSize: 80,
     fontWeight: 700,
-    durationMs: 2200,
+    durationMs: 1050,
   },
   {
     id: 'slice-snap',
@@ -72,7 +72,7 @@ export const WORDMARK_PRESETS: WordmarkPreset[] = [
     fontFamily: '"Archivo Black", "Manrope", system-ui, sans-serif',
     fontSize: 72,
     fontWeight: 400,
-    durationMs: 1800,
+    durationMs: 850,
   },
 ];
 
@@ -114,15 +114,18 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-function easeOutCubic(t: number): number {
-  return 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+/** Matches transitions.dev --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1) */
+function easeSmoothOut(t: number): number {
+  const x = clamp(t, 0, 1);
+  return 1 - Math.pow(1 - x, 3.4);
 }
 
-function easeOutBack(t: number): number {
-  const c1 = 1.35;
-  const c3 = c1 + 1;
-  const x = clamp(t, 0, 1) - 1;
-  return 1 + c3 * x * x * x + c1 * x * x;
+/** Non-uniform organic stagger (shrinking gaps, never metronomic) */
+function organicStagger(index: number, total: number, maxSpread: number): number {
+  if (total <= 1) return 0;
+  const norm = index / (total - 1);
+  // Ease-out curve on delays makes early letters lead and later letters catch up as one wave
+  return (1 - Math.pow(1 - norm, 1.65)) * maxSpread;
 }
 
 /** Deterministic pseudo-random value in [0, 1) */
@@ -297,12 +300,10 @@ export function TachRacScriptReveal() {
   const rafRef = useRef<number | null>(null);
   const [presetIndex, setPresetIndex] = useState<number>(readInitialPresetIndex);
   const [playNonce, setPlayNonce] = useState(0);
-  const [isSettled, setIsSettled] = useState(false);
 
   const activePreset = WORDMARK_PRESETS[presetIndex] ?? WORDMARK_PRESETS[0];
 
   const cycleNextPreset = useCallback(() => {
-    setIsSettled(false);
     setPresetIndex((prev) => {
       const next = (prev + 1) % WORDMARK_PRESETS.length;
       persistPresetIndex(next);
@@ -341,7 +342,6 @@ export function TachRacScriptReveal() {
       if (reducedMotion || isHeadlessShot) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(sharpCanvas, 0, 0);
-        setIsSettled(true);
         return;
       }
 
@@ -356,12 +356,12 @@ export function TachRacScriptReveal() {
           squares.push({
             x: pt.x + (Math.random() - 0.5) * 6,
             y: pt.y + (Math.random() - 0.5) * 4,
-            vx: (Math.random() - 0.5) * 0.3,
-            vy: -(0.65 + Math.random() * 1.2 + boostUp),
-            size: Math.floor(3 + Math.random() * 5),
+            vx: (Math.random() - 0.5) * 0.25,
+            vy: -(0.7 + Math.random() * 1.1 + boostUp),
+            size: Math.floor(3 + Math.random() * 4),
             alpha: 0.78 + Math.random() * 0.22,
             age: 0,
-            maxAge: 950 + Math.random() * 850,
+            maxAge: 520 + Math.random() * 380,
             seed: Math.random() * Math.PI * 2,
             color: SQUARE_COLORS[Math.floor(Math.random() * SQUARE_COLORS.length)],
           });
@@ -369,10 +369,9 @@ export function TachRacScriptReveal() {
       };
 
       if (preset.id === 'pixel-appear') {
-        spawnSquare(20, 0.2);
+        spawnSquare(14, 0.2);
       }
 
-      // Pre-measure character x-positions for kinetic-split and matrix-decode
       ctx.save();
       ctx.font = `${preset.fontWeight} ${preset.fontSize}px ${preset.fontFamily}`;
       const totalTextWidth = ctx.measureText(WORDMARK_TEXT).width;
@@ -395,7 +394,9 @@ export function TachRacScriptReveal() {
 
         const elapsed = now - startTime;
         const linear = clamp(elapsed / preset.durationMs, 0, 1);
-        const eased = easeOutCubic(linear);
+        const eased = easeSmoothOut(linear);
+        // Accent rule lands with the lead in the final ~28% of the timeline (choreograph Step 3)
+        const ruleProgress = easeSmoothOut(clamp((linear - 0.68) / 0.28, 0, 1));
 
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -404,7 +405,7 @@ export function TachRacScriptReveal() {
           const cellSize = getSteppedCellSize(eased);
           const mosaicCells = tiers.get(cellSize);
           const mosaicAlpha =
-            linear < 1 ? clamp(1 - Math.max(0, eased - 0.58) / 0.42, 0, 1) : 0;
+            linear < 1 ? clamp(1 - Math.max(0, eased - 0.56) / 0.44, 0, 1) : 0;
 
           if (mosaicCells && mosaicAlpha > 0.01) {
             const innerSize = Math.max(1, Math.round(cellSize * 0.84));
@@ -422,12 +423,12 @@ export function TachRacScriptReveal() {
             ctx.restore();
           }
 
-          const sharpAlpha = clamp((eased - 0.46) / 0.54, 0, 1);
+          const sharpAlpha = clamp((eased - 0.44) / 0.56, 0, 1);
           if (sharpAlpha > 0) {
             ctx.save();
             ctx.globalAlpha = sharpAlpha;
             if (eased < 0.94 && 'filter' in ctx) {
-              const haloBlur = (1 - sharpAlpha) * 3;
+              const haloBlur = (1 - sharpAlpha) * 3; // --blur-medium (3px -> 0)
               if (haloBlur > 0.15) {
                 ctx.filter = `blur(${haloBlur.toFixed(1)}px)`;
               }
@@ -436,9 +437,9 @@ export function TachRacScriptReveal() {
             ctx.restore();
           }
 
-          if (elapsed < preset.durationMs * 0.95 && now - lastEmit >= 45) {
+          if (elapsed < preset.durationMs * 0.88 && now - lastEmit >= 45) {
             lastEmit = now;
-            spawnSquare(eased < 0.62 ? 3 : 2, (1 - eased) * 0.35);
+            spawnSquare(2, (1 - eased) * 0.3);
           }
 
           ctx.save();
@@ -451,12 +452,12 @@ export function TachRacScriptReveal() {
               continue;
             }
             const stepScale = dt / 16.67;
-            sq.x += (sq.vx + Math.sin(sq.age * 0.005 + sq.seed) * 0.2) * stepScale;
+            sq.x += (sq.vx + Math.sin(sq.age * 0.005 + sq.seed) * 0.18) * stepScale;
             sq.y += sq.vy * stepScale;
 
             const lifePct = sq.age / sq.maxAge;
-            const fadeIn = clamp(lifePct / 0.12, 0, 1);
-            const fadeOut = clamp((1 - lifePct) / 0.42, 0, 1);
+            const fadeIn = clamp(lifePct / 0.14, 0, 1);
+            const fadeOut = clamp((1 - lifePct) / 0.45, 0, 1);
 
             ctx.globalAlpha = sq.alpha * fadeIn * fadeOut;
             ctx.fillStyle = sq.color;
@@ -466,20 +467,18 @@ export function TachRacScriptReveal() {
         } else if (preset.id === 'scanline-sweep') {
           const sweepX = 48 + eased * (LOGICAL_WIDTH - 96);
 
-          // Ghost wireframe outline ahead of the scanner beam
           if (linear < 0.95) {
             ctx.save();
             ctx.scale(dpr, dpr);
             ctx.font = `${preset.fontWeight} ${preset.fontSize}px ${preset.fontFamily}`;
             ctx.textBaseline = 'alphabetic';
             ctx.textAlign = 'center';
-            ctx.strokeStyle = `rgba(218, 250, 156, ${(1 - eased) * 0.32})`;
+            ctx.strokeStyle = `rgba(218, 250, 156, ${(1 - eased) * 0.28})`;
             ctx.lineWidth = 1.25;
             ctx.strokeText(WORDMARK_TEXT, LOGICAL_WIDTH / 2, BASELINE_Y);
             ctx.restore();
           }
 
-          // Revealed sharp text behind beam
           ctx.save();
           ctx.beginPath();
           ctx.rect(0, 0, Math.round(sweepX * dpr), canvas.height);
@@ -487,16 +486,15 @@ export function TachRacScriptReveal() {
           ctx.drawImage(sharpCanvas, 0, 0);
           ctx.restore();
 
-          // Glowing scanner laser beam + ticks
           if (linear < 0.98) {
             const beamAlpha = clamp((1 - linear) * 4.5, 0, 1);
             ctx.save();
             ctx.scale(dpr, dpr);
-            const trail = ctx.createLinearGradient(sweepX - 42, 0, sweepX + 4, 0);
+            const trail = ctx.createLinearGradient(sweepX - 38, 0, sweepX + 4, 0);
             trail.addColorStop(0, 'rgba(218, 250, 156, 0)');
-            trail.addColorStop(1, `rgba(218, 250, 156, ${0.32 * beamAlpha})`);
+            trail.addColorStop(1, `rgba(218, 250, 156, ${0.3 * beamAlpha})`);
             ctx.fillStyle = trail;
-            ctx.fillRect(sweepX - 42, 22, 42, 102);
+            ctx.fillRect(sweepX - 38, 22, 38, 102);
 
             ctx.fillStyle = `rgba(218, 250, 156, ${0.95 * beamAlpha})`;
             ctx.fillRect(sweepX - 1, 20, 2.5, 106);
@@ -514,26 +512,32 @@ export function TachRacScriptReveal() {
             ctx.textBaseline = 'alphabetic';
             ctx.textAlign = 'left';
 
-            // Clip box at baseline so letters emerge cleanly from an invisible slot
             ctx.save();
             ctx.beginPath();
-            ctx.rect(0, 0, LOGICAL_WIDTH, BASELINE_Y + 10);
+            ctx.rect(0, 0, LOGICAL_WIDTH, BASELINE_Y + 12);
             ctx.clip();
 
             charPositions.forEach((item, idx) => {
-              const delay = idx * 0.075;
-              const local = clamp((linear - delay) / 0.52, 0, 1);
+              // Non-uniform organic wave stagger (maxSpread 0.24 => ~210ms total stagger)
+              const startAt = organicStagger(idx, charPositions.length, 0.24);
+              const local = clamp((linear - startAt) / 0.58, 0, 1);
               if (local <= 0) return;
-              const lift = (1 - easeOutBack(local)) * 68;
+              const p = easeSmoothOut(local);
+              // Restrained 18px rise + --blur-medium (3px -> 0) per transitions-polish
+              const lift = (1 - p) * 18;
               ctx.save();
-              ctx.globalAlpha = clamp(local * 1.6, 0, 1);
+              ctx.globalAlpha = clamp(p * 1.15, 0, 1);
+              if (p < 0.95 && 'filter' in ctx) {
+                const blurPx = (1 - p) * 3;
+                if (blurPx > 0.15) ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+              }
               ctx.fillStyle = WORDMARK_INK;
               ctx.fillText(item.ch, item.x, BASELINE_Y + lift);
               ctx.restore();
             });
             ctx.restore();
 
-            drawAccentRule(ctx, easeOutCubic(clamp((linear - 0.35) / 0.55, 0, 1)));
+            drawAccentRule(ctx, ruleProgress);
             ctx.restore();
           }
         } else if (preset.id === 'optical-lock') {
@@ -545,11 +549,11 @@ export function TachRacScriptReveal() {
             ctx.font = `${preset.fontWeight} ${preset.fontSize}px ${preset.fontFamily}`;
             ctx.textBaseline = 'alphabetic';
             ctx.textAlign = 'left';
-            const tick = Math.floor(elapsed / 55);
+            const tick = Math.floor(elapsed / 42);
 
             charPositions.forEach((item, idx) => {
-              const lockAt = 0.18 + (idx / WORDMARK_TEXT.length) * 0.68;
-              const startAt = idx * 0.04;
+              const startAt = organicStagger(idx, charPositions.length, 0.14);
+              const lockAt = 0.26 + organicStagger(idx, charPositions.length, 0.54);
               if (linear < startAt) return;
 
               const locked = linear >= lockAt;
@@ -563,19 +567,19 @@ export function TachRacScriptReveal() {
               ctx.restore();
             });
 
-            drawAccentRule(ctx, eased);
+            drawAccentRule(ctx, ruleProgress);
             ctx.restore();
           }
         } else if (preset.id === 'dot-halftone') {
-          const dotsAlpha = linear < 1 ? clamp(1 - Math.max(0, eased - 0.62) / 0.38, 0, 1) : 0;
+          const dotsAlpha = linear < 1 ? clamp(1 - Math.max(0, eased - 0.58) / 0.42, 0, 1) : 0;
           if (dotsAlpha > 0.01) {
             ctx.save();
             ctx.scale(dpr, dpr);
             for (let i = 0; i < halftoneCells.length; i++) {
               const cell = halftoneCells[i];
-              const local = clamp((eased - cell.threshold) / 0.34, 0, 1);
+              const local = clamp((eased - cell.threshold) / 0.32, 0, 1);
               if (local <= 0) continue;
-              const r = 0.6 + easeOutCubic(local) * 2.55;
+              const r = 0.6 + easeSmoothOut(local) * 2.55;
               ctx.globalAlpha = local * dotsAlpha;
               ctx.fillStyle = cell.color;
               ctx.beginPath();
@@ -585,7 +589,7 @@ export function TachRacScriptReveal() {
             ctx.restore();
           }
 
-          const sharpAlpha = clamp((eased - 0.5) / 0.5, 0, 1);
+          const sharpAlpha = clamp((eased - 0.46) / 0.54, 0, 1);
           if (sharpAlpha > 0) {
             ctx.save();
             ctx.globalAlpha = sharpAlpha;
@@ -593,39 +597,29 @@ export function TachRacScriptReveal() {
             ctx.restore();
           }
         } else {
-          // chromatic-glitch: crisp horizontal slice-shifts that snap into sharp wordmark
-          if (linear >= 0.94) {
+          // slice-snap: crisp restrained horizontal slices (<= 16px) snapping smoothly into place
+          if (linear >= 0.92) {
             ctx.drawImage(sharpCanvas, 0, 0);
           } else {
-            const intensity = Math.pow(1 - linear, 1.6);
-            const burst = Math.sin(elapsed * 0.045) > -0.25 ? intensity : intensity * 0.25;
-            const shift = Math.round(burst * 14 * dpr);
-
-            // Subtle lime & white ghost offsets
-            ctx.save();
-            ctx.globalAlpha = 0.42 * intensity;
-            ctx.drawImage(sharpCanvas, -shift, 0);
-            ctx.globalAlpha = 0.35 * intensity;
-            ctx.drawImage(sharpCanvas, shift, 0);
-            ctx.restore();
-
-            // Horizontal glitch slices
-            const slices = 7;
+            const intensity = Math.pow(1 - linear, 1.8);
+            const slices = 6;
             const sliceH = Math.ceil(canvas.height / slices);
             for (let s = 0; s < slices; s++) {
               const sy = s * sliceH;
               const sh = Math.min(sliceH, canvas.height - sy);
-              const rand = hashCell(s + Math.floor(elapsed / 48), s * 3.1) - 0.5;
-              const dx = Math.round(rand * 28 * burst * dpr);
+              const dir = s % 2 === 0 ? 1 : -1;
+              const spread = 0.55 + hashCell(s, 4.2) * 0.45;
+              const dx = Math.round(dir * spread * 16 * intensity * dpr);
+              ctx.save();
+              ctx.globalAlpha = clamp(0.45 + linear * 0.65, 0, 1);
               ctx.drawImage(sharpCanvas, 0, sy, canvas.width, sh, dx, sy, canvas.width, sh);
+              ctx.restore();
             }
           }
         }
 
         if (linear < 1 || squares.length > 0) {
           rafRef.current = requestAnimationFrame(frame);
-        } else {
-          setIsSettled(true);
         }
       };
 
@@ -637,7 +631,7 @@ export function TachRacScriptReveal() {
         try {
           await Promise.race([
             document.fonts.load(`${preset.fontWeight} ${preset.fontSize}px "${preset.fontName}"`),
-            new Promise((resolve) => setTimeout(resolve, 600)),
+            new Promise((resolve) => setTimeout(resolve, 500)),
           ]);
         } catch {
           // Proceed with fallback font metrics
@@ -691,7 +685,7 @@ export function TachRacScriptReveal() {
         />
       </div>
       <div className="tr-script-meta">
-        <span className="tr-script-caption">
+        <span key={activePreset.id} className="tr-script-caption tr-caption-swap">
           <svg
             className="tr-px-icon"
             viewBox="0 0 8 8"
@@ -716,17 +710,15 @@ export function TachRacScriptReveal() {
           </svg>
           {activePreset.label} · {activePreset.fontName}
         </span>
-        {isSettled ? (
-          <button
-            type="button"
-            className="tr-replay-btn"
-            onClick={cycleNextPreset}
-            aria-label="Đổi sang hiệu ứng và font chữ tiếp theo"
-          >
-            <Shuffle size={13} aria-hidden="true" />
-            Đổi hiệu ứng
-          </button>
-        ) : null}
+        <button
+          type="button"
+          className="tr-replay-btn"
+          onClick={cycleNextPreset}
+          aria-label="Đổi sang hiệu ứng và font chữ tiếp theo"
+        >
+          <Shuffle size={13} aria-hidden="true" />
+          Đổi hiệu ứng
+        </button>
       </div>
     </div>
   );

@@ -10,7 +10,27 @@ p {
   text-wrap: pretty;
 }
 :root {
-  --tr-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --tr-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes trCaptionSwap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+.tr-caption-swap {
+  animation: trCaptionSwap 150ms var(--tr-ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr-caption-swap {
+    animation: none;
+  }
 }
 
 /* Keep primary CTA styling consistent on footer--statement with dark page palette */
