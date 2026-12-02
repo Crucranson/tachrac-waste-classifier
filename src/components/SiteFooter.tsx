@@ -53,7 +53,7 @@ export function SiteFooter({ currentPage }: SiteFooterProps) {
                 TachRac
               </a>
               <p className="footer__lede">
-                Phân loại rác thông minh ngay trên trình duyệt bằng Teachable Machine.
+                Phân loại rác thông minh ngay trên trình duyệt.
               </p>
             </div>
             <div className="span-3 start-7 footer__col">
