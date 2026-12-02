@@ -3,10 +3,12 @@ import {
   ScanSearch,
   Ruler,
   Lightbulb,
-  User,
+  Code2,
   Cpu,
+  Presentation,
+  Palette,
+  Layout,
   FlaskConical,
-  BookOpen,
 } from 'lucide-react';
 import { USAGE_METRICS, USAGE_STEPS } from '../data/usageGuide';
 import { TEAM_MEMBERS } from '../data/teamMembers';
@@ -17,7 +19,7 @@ import { HeroDemoWindow } from '../components/HeroDemoWindow';
 import { initTasteKit } from '../lib/initTasteKit';
 
 const USAGE_ICONS = [ScanSearch, Ruler, Lightbulb];
-const TEAM_ICONS = [User, Cpu, FlaskConical, BookOpen];
+const TEAM_ICONS = [Code2, Cpu, Presentation, Palette, Layout, FlaskConical];
 
 export default function IntroPage() {
   useEffect(() => {
@@ -118,18 +120,17 @@ export default function IntroPage() {
 
             <div className="grid">
               {TEAM_MEMBERS.map((member, index) => {
-                const Icon = TEAM_ICONS[index] ?? User;
+                const Icon = TEAM_ICONS[index] ?? Code2;
                 return (
                   <article
                     key={member.id}
-                    className="card span-3"
+                    className="card span-4"
                     data-glow="edge-glow"
                     data-glow-params='{"radius":20,"idle":0.25}'
                     tabIndex={0}
                   >
                     <Icon size={20} className="tr-card-icon" aria-hidden="true" />
                     <h3>{member.name}</h3>
-                    <p className="t-label muted">{member.studentId}</p>
                     <p className="tr-member-role">{member.role}</p>
                     <p>{member.contribution}</p>
                   </article>
