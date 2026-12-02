@@ -1,6 +1,14 @@
 /* Scoped styles for TachRac interactive Teachable Machine workspace & hero UI frame.
    Uses only tasteskill design tokens (--bg, --surface, --ink, --muted, --accent, --action, --line, --r-*, --s-*). */
 
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
 :root {
   --tr-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }

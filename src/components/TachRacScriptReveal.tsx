@@ -5,9 +5,9 @@ export type WordmarkEffectId =
   | 'pixel-appear'
   | 'scanline-sweep'
   | 'kinetic-split'
-  | 'matrix-decode'
+  | 'optical-lock'
   | 'dot-halftone'
-  | 'chromatic-glitch';
+  | 'slice-snap';
 
 export interface WordmarkPreset {
   id: WordmarkEffectId;
@@ -32,29 +32,29 @@ export const WORDMARK_PRESETS: WordmarkPreset[] = [
   {
     id: 'scanline-sweep',
     label: 'Scanline Sweep',
-    fontName: 'Space Grotesk',
-    fontFamily: '"Space Grotesk", "Manrope", system-ui, sans-serif',
-    fontSize: 80,
+    fontName: 'Unbounded',
+    fontFamily: '"Unbounded", "Manrope", system-ui, sans-serif',
+    fontSize: 64,
     fontWeight: 700,
     durationMs: 2100,
   },
   {
     id: 'kinetic-split',
     label: 'Kinetic Split',
-    fontName: 'Fraunces',
-    fontFamily: '"Fraunces", Georgia, serif',
+    fontName: 'Outfit',
+    fontFamily: '"Outfit", "Manrope", system-ui, sans-serif',
     fontSize: 82,
     fontWeight: 700,
-    durationMs: 1900,
+    durationMs: 1850,
   },
   {
-    id: 'matrix-decode',
-    label: 'Matrix Decode',
-    fontName: 'JetBrains Mono',
-    fontFamily: '"JetBrains Mono", ui-monospace, monospace',
-    fontSize: 70,
+    id: 'optical-lock',
+    label: 'Optical Lock',
+    fontName: 'Chakra Petch',
+    fontFamily: '"Chakra Petch", "Manrope", system-ui, sans-serif',
+    fontSize: 80,
     fontWeight: 700,
-    durationMs: 2000,
+    durationMs: 1950,
   },
   {
     id: 'dot-halftone',
@@ -66,13 +66,13 @@ export const WORDMARK_PRESETS: WordmarkPreset[] = [
     durationMs: 2200,
   },
   {
-    id: 'chromatic-glitch',
-    label: 'Chromatic Glitch',
-    fontName: 'Silkscreen',
-    fontFamily: '"Silkscreen", "JetBrains Mono", monospace',
-    fontSize: 58,
-    fontWeight: 700,
-    durationMs: 1850,
+    id: 'slice-snap',
+    label: 'Slice Snap',
+    fontName: 'Archivo Black',
+    fontFamily: '"Archivo Black", "Manrope", system-ui, sans-serif',
+    fontSize: 72,
+    fontWeight: 400,
+    durationMs: 1800,
   },
 ];
 
@@ -102,12 +102,13 @@ interface GridCell {
 }
 
 const WORDMARK_TEXT = 'TachRac';
-const PRESET_STORAGE_KEY = 'tachrac-wordmark-preset-v1';
+const WORDMARK_INK = '#f5f9f2';
+const PRESET_STORAGE_KEY = 'tachrac-wordmark-preset-v2';
 const LOGICAL_WIDTH = 500;
 const LOGICAL_HEIGHT = 144;
 const BASELINE_Y = 104;
-const SQUARE_COLORS = ['#dafa9c', '#bef264', '#86efac', '#ffffff'];
-const DECODE_GLYPHS = '01#@%&*+/<>[]ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const SQUARE_COLORS = ['#dafa9c', '#bef264', '#86efac', '#f5f9f2'];
+const OPTICAL_GLYPHS = '0123456789ABCDEF+-/[]';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -118,7 +119,7 @@ function easeOutCubic(t: number): number {
 }
 
 function easeOutBack(t: number): number {
-  const c1 = 1.45;
+  const c1 = 1.35;
   const c3 = c1 + 1;
   const x = clamp(t, 0, 1) - 1;
   return 1 + c3 * x * x * x + c1 * x * x;
@@ -178,22 +179,11 @@ function persistPresetIndex(index: number): void {
   }
 }
 
-function makeWordmarkGradient(ctx: CanvasRenderingContext2D): CanvasGradient {
-  const centerX = LOGICAL_WIDTH / 2;
-  const grad = ctx.createLinearGradient(centerX - 185, 32, centerX + 185, BASELINE_Y);
-  grad.addColorStop(0, '#ffffff');
-  grad.addColorStop(0.58, '#ecfccb');
-  grad.addColorStop(1, '#dafa9c');
-  return grad;
-}
-
 function drawAccentRule(ctx: CanvasRenderingContext2D, progress = 1): void {
   const centerX = LOGICAL_WIDTH / 2;
   const half = 156 * clamp(progress, 0, 1);
   ctx.save();
-  ctx.shadowColor = 'rgba(218, 250, 156, 0.32)';
-  ctx.shadowBlur = 6;
-  ctx.fillStyle = 'rgba(218, 250, 156, 0.65)';
+  ctx.fillStyle = 'rgba(218, 250, 156, 0.72)';
   if (half > 1) {
     ctx.fillRect(centerX - half, BASELINE_Y + 13, half * 2, 2);
   }
@@ -230,9 +220,7 @@ function buildSharpScriptCanvas(
   ctx.textAlign = 'center';
 
   const centerX = LOGICAL_WIDTH / 2;
-  ctx.shadowColor = 'rgba(218, 250, 156, 0.32)';
-  ctx.shadowBlur = 16;
-  ctx.fillStyle = makeWordmarkGradient(ctx);
+  ctx.fillStyle = WORDMARK_INK;
   ctx.fillText(WORDMARK_TEXT, centerX, BASELINE_Y);
 
   drawAccentRule(ctx, 1);
@@ -526,7 +514,6 @@ export function TachRacScriptReveal() {
             ctx.textBaseline = 'alphabetic';
             ctx.textAlign = 'left';
 
-            const grad = makeWordmarkGradient(ctx);
             // Clip box at baseline so letters emerge cleanly from an invisible slot
             ctx.save();
             ctx.beginPath();
@@ -540,9 +527,7 @@ export function TachRacScriptReveal() {
               const lift = (1 - easeOutBack(local)) * 68;
               ctx.save();
               ctx.globalAlpha = clamp(local * 1.6, 0, 1);
-              ctx.shadowColor = 'rgba(218, 250, 156, 0.3)';
-              ctx.shadowBlur = 14;
-              ctx.fillStyle = grad;
+              ctx.fillStyle = WORDMARK_INK;
               ctx.fillText(item.ch, item.x, BASELINE_Y + lift);
               ctx.restore();
             });
@@ -551,7 +536,7 @@ export function TachRacScriptReveal() {
             drawAccentRule(ctx, easeOutCubic(clamp((linear - 0.35) / 0.55, 0, 1)));
             ctx.restore();
           }
-        } else if (preset.id === 'matrix-decode') {
+        } else if (preset.id === 'optical-lock') {
           if (linear >= 1) {
             ctx.drawImage(sharpCanvas, 0, 0);
           } else {
@@ -560,7 +545,6 @@ export function TachRacScriptReveal() {
             ctx.font = `${preset.fontWeight} ${preset.fontSize}px ${preset.fontFamily}`;
             ctx.textBaseline = 'alphabetic';
             ctx.textAlign = 'left';
-            const grad = makeWordmarkGradient(ctx);
             const tick = Math.floor(elapsed / 55);
 
             charPositions.forEach((item, idx) => {
@@ -571,16 +555,10 @@ export function TachRacScriptReveal() {
               const locked = linear >= lockAt;
               const glyph = locked
                 ? item.ch
-                : DECODE_GLYPHS[(tick * 7 + idx * 13) % DECODE_GLYPHS.length];
+                : OPTICAL_GLYPHS[(tick * 7 + idx * 13) % OPTICAL_GLYPHS.length];
 
               ctx.save();
-              if (locked) {
-                ctx.shadowColor = 'rgba(218, 250, 156, 0.32)';
-                ctx.shadowBlur = 14;
-                ctx.fillStyle = grad;
-              } else {
-                ctx.fillStyle = 'rgba(218, 250, 156, 0.72)';
-              }
+              ctx.fillStyle = locked ? WORDMARK_INK : 'rgba(218, 250, 156, 0.78)';
               ctx.fillText(glyph, item.x, BASELINE_Y);
               ctx.restore();
             });
