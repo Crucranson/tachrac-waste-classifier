@@ -4,10 +4,8 @@ import {
   Camera,
   CheckCircle2,
   History,
-  Leaf,
   Lightbulb,
   Play,
-  Recycle,
   RotateCcw,
   ScanSearch,
   Trash2,
@@ -21,7 +19,6 @@ import {
 } from '../services/historyStorage';
 
 type DemoView = 'scan' | 'bins' | 'tips' | 'history';
-type WasteGroupFilter = 'all' | 'recycle' | 'organic';
 
 const SCAN_TIPS = [
   'Khoảng cách chuẩn 20–40 cm',
@@ -40,7 +37,6 @@ interface DemoSample {
   latencyMs: number;
   status: string;
   warn?: boolean;
-  group: 'recycle' | 'organic' | 'other';
   action: string;
 }
 
@@ -55,7 +51,6 @@ const INITIAL_SAMPLES: DemoSample[] = [
     confidence: 94,
     latencyMs: 250,
     status: 'Đoán chuẩn',
-    group: 'recycle',
     action: 'Đổ hết nước, bóp dẹt',
   },
   {
@@ -68,21 +63,7 @@ const INITIAL_SAMPLES: DemoSample[] = [
     confidence: 89,
     latencyMs: 195,
     status: 'Đoán chuẩn',
-    group: 'organic',
     action: 'Tách túi nilon trước khi bỏ',
-  },
-  {
-    id: 'carton',
-    label: 'Bìa carton gấp phẳng',
-    binShort: 'Thùng giấy · Vàng nhạt',
-    binFull: 'Thùng vàng nhạt',
-    dotColor: '#eab308',
-    thumb: 'demo/cardboard-box.svg',
-    confidence: 91,
-    latencyMs: 215,
-    status: 'Đoán chuẩn',
-    group: 'recycle',
-    action: 'Gấp gọn, giữ khô ráo',
   },
   {
     id: 'battery',
@@ -95,33 +76,18 @@ const INITIAL_SAMPLES: DemoSample[] = [
     latencyMs: 290,
     status: 'Thiếu sáng',
     warn: true,
-    group: 'other',
     action: 'Dán băng dính 2 cực pin',
-  },
-  {
-    id: 'can',
-    label: 'Vỏ lon nhôm',
-    binShort: 'Thùng kim loại · Xám bạc',
-    binFull: 'Thùng xám bạc',
-    dotColor: '#64748b',
-    thumb: 'demo/aluminum-can.svg',
-    confidence: 87,
-    latencyMs: 185,
-    status: 'Đoán chuẩn',
-    group: 'recycle',
-    action: 'Tráng sạch phần nước ngọt',
   },
   {
     id: 'background',
     label: 'Nền / Vật lạ',
-    binShort: 'Không phân loại · Trung tính',
+    binShort: 'Không phân loại · Xám',
     binFull: 'Nền / Vật lạ (Đặt lại rác)',
     dotColor: '#71717a',
     thumb: 'demo/background-object.svg',
     confidence: 92,
     latencyMs: 180,
     status: 'Không có rác',
-    group: 'other',
     action: 'Đưa 1 món rác vào giữa khung',
   },
 ];
@@ -168,16 +134,10 @@ function loadInitialDemoHistory(): DemoLogEntry[] {
 export function HeroDemoWindow() {
   const [samples, setSamples] = useState<DemoSample[]>(INITIAL_SAMPLES);
   const [view, setView] = useState<DemoView>('scan');
-  const [groupFilter, setGroupFilter] = useState<WasteGroupFilter>('all');
   const [selectedId, setSelectedId] = useState<string>('pet');
   const [history, setHistory] = useState<DemoLogEntry[]>(loadInitialDemoHistory);
 
   const selected = samples.find((item) => item.id === selectedId) ?? samples[0];
-
-  const visibleSamples =
-    groupFilter === 'all'
-      ? samples
-      : samples.filter((item) => item.group === groupFilter);
 
   const selectAndRecord = (sample: DemoSample) => {
     setSelectedId(sample.id);
@@ -206,12 +166,11 @@ export function HeroDemoWindow() {
   };
 
   const handleQuickScan = () => {
-    const pool = visibleSamples.length > 0 ? visibleSamples : samples;
-    const currentIndex = pool.findIndex((item) => item.id === selected.id);
-    const nextItem = pool[(currentIndex + 1) % pool.length];
+    const currentIndex = samples.findIndex((item) => item.id === selected.id);
+    const nextItem = samples[(currentIndex + 1) % samples.length];
     const jitter = Math.floor(Math.random() * 5) - 2; // -2..+2% realistic variance
     const nextConf = Math.max(48, Math.min(98, nextItem.confidence + jitter));
-    const nextStatus = nextConf < 60 ? 'Thiếu sáng' : 'Đoán chuẩn';
+    const nextStatus = nextConf < 60 ? 'Thiếu sáng' : nextItem.id === 'background' ? 'Không có rác' : 'Đoán chuẩn';
 
     const updated: DemoSample = {
       ...nextItem,
@@ -223,18 +182,6 @@ export function HeroDemoWindow() {
 
     setSamples((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
     selectAndRecord(updated);
-  };
-
-  const toggleGroup = (group: 'recycle' | 'organic') => {
-    setView('scan');
-    setGroupFilter((prev) => {
-      const next = prev === group ? 'all' : group;
-      const matching = next === 'all' ? samples : samples.filter((s) => s.group === next);
-      if (matching.length > 0 && !matching.some((m) => m.id === selectedId)) {
-        setSelectedId(matching[0].id);
-      }
-      return next;
-    });
   };
 
   return (
@@ -259,7 +206,7 @@ export function HeroDemoWindow() {
             <i />
             <i />
           </span>
-          <span>TachRac · AI tích hợp sẵn (224 × 224 px)</span>
+          <span>TachRac · AI tích hợp sẵn</span>
         </div>
 
         <div className="tr-win__body">
@@ -267,12 +214,9 @@ export function HeroDemoWindow() {
             <button
               type="button"
               role="tab"
-              aria-selected={view === 'scan' && groupFilter === 'all'}
-              className={`tr-win__navbtn ${view === 'scan' && groupFilter === 'all' ? 'is-on' : ''}`}
-              onClick={() => {
-                setView('scan');
-                setGroupFilter('all');
-              }}
+              aria-selected={view === 'scan'}
+              className={`tr-win__navbtn ${view === 'scan' ? 'is-on' : ''}`}
+              onClick={() => setView('scan')}
             >
               <ScanSearch size={14} aria-hidden="true" />
               Quét mẫu
@@ -307,39 +251,13 @@ export function HeroDemoWindow() {
               <History size={14} aria-hidden="true" />
               Lịch sử
             </button>
-
-            <span className="tr-win__side-label">Lọc nhóm</span>
-            <button
-              type="button"
-              aria-pressed={groupFilter === 'recycle'}
-              className={`tr-win__navbtn ${view === 'scan' && groupFilter === 'recycle' ? 'is-on' : ''}`}
-              onClick={() => toggleGroup('recycle')}
-            >
-              <Recycle size={14} aria-hidden="true" />
-              Tái chế
-            </button>
-            <button
-              type="button"
-              aria-pressed={groupFilter === 'organic'}
-              className={`tr-win__navbtn ${view === 'scan' && groupFilter === 'organic' ? 'is-on' : ''}`}
-              onClick={() => toggleGroup('organic')}
-            >
-              <Leaf size={14} aria-hidden="true" />
-              Hữu cơ
-            </button>
           </div>
 
           <div className="tr-win__main">
             {view === 'scan' ? (
               <>
                 <div className="tr-win__head">
-                  <p className="tr-win__head-title">
-                    {groupFilter === 'all'
-                      ? 'Bấm dòng để thử AI'
-                      : groupFilter === 'recycle'
-                        ? 'Nhóm tái chế'
-                        : 'Nhóm hữu cơ'}
-                  </p>
+                  <p className="tr-win__head-title">Bấm dòng để thử AI</p>
                   <button
                     type="button"
                     className="tr-win__pill tr-win__pill--btn"
@@ -351,7 +269,7 @@ export function HeroDemoWindow() {
                 </div>
 
                 <div className="tr-win__rows">
-                  {visibleSamples.map((item) => {
+                  {samples.map((item) => {
                     const isSelected = item.id === selected.id;
                     return (
                       <button
@@ -541,26 +459,18 @@ export function HeroDemoWindow() {
               className="tr-note__thumb"
               src={selected.thumb}
               alt={selected.label}
-              width={40}
-              height={40}
+              width={36}
+              height={36}
               loading="eager"
               decoding="async"
             />
             <div>
-              <p className="tr-note__title">Lớp AI dự đoán</p>
-              <span className="tr-note__sub">Mẫu: {selected.label}</span>
+              <p className="tr-note__title">{selected.label}</p>
+              <span className="tr-note__sub">Độ tin cậy {selected.confidence}%</span>
             </div>
           </div>
           <span className={`tr-win__chip ${selected.warn ? 'tr-win__chip--warn' : ''}`}>
             {selected.latencyMs} ms
-          </span>
-        </div>
-        <div className="tr-note__line">
-          <span className="tr-note__icon" aria-hidden="true">
-            <CheckCircle2 size={12} />
-          </span>
-          <span>
-            Nhãn khớp: <b>{selected.label} ({selected.confidence}%)</b>
           </span>
         </div>
         <div className="tr-note__line">

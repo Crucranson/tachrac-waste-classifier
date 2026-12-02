@@ -237,8 +237,16 @@ footer.closing > .wrap {
 .tr-fx-stage > .frame__fx {
   position: absolute;
   inset: 0;
-  z-index: 0;
   pointer-events: none;
+}
+.hero__art > .frame__fx > canvas,
+.tr-fx-stage > .frame__fx > canvas {
+  z-index: 0;
+}
+.hero__art > .frame__fx > .loop-pause,
+.tr-fx-stage > .frame__fx > .loop-pause {
+  pointer-events: auto;
+  z-index: 6;
 }
 .hero__art > .ly-piece--main {
   z-index: 1;
@@ -246,15 +254,15 @@ footer.closing > .wrap {
 .hero__art > .ly-piece--note {
   left: 20px;
   bottom: 18px;
-  width: 290px;
+  width: 300px;
   z-index: 2;
 }
 @media (min-width: 1280px) and (min-height: 840px) {
   .tr-welcome-hero .hero__art {
-    min-height: 640px;
+    min-height: 510px;
   }
   .hero__art > .ly-piece--main {
-    top: 32px;
+    top: 24px;
   }
 }
 @media (max-width: 1279px), (max-height: 839px) {
@@ -268,7 +276,7 @@ footer.closing > .wrap {
     height: auto;
     min-height: 0;
     --ly-cut: 0px;
-    --ly-cut-room: 14px;
+    --ly-cut-room: 16px;
   }
   .tr-welcome-hero .hero__art > .ly-piece--main,
   .tr-welcome-hero .hero__art > .ly-piece--note {
@@ -327,8 +335,8 @@ footer.closing > .wrap {
 }
 .tr-win__body {
   display: grid;
-  grid-template-columns: 146px 1fr;
-  min-height: 416px;
+  grid-template-columns: 140px 1fr;
+  min-height: 304px;
 }
 .tr-win__side {
   padding: 12px 8px;
@@ -344,7 +352,7 @@ footer.closing > .wrap {
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 28px;
+  height: 30px;
   padding: 0 8px;
   border: 0;
   border-radius: 7px;
@@ -392,7 +400,6 @@ footer.closing > .wrap {
 }
 .tr-win__main {
   padding: 14px 16px;
-  padding-right: var(--ly-cut-room, 48px);
   display: grid;
   align-content: start;
   gap: 10px;
