@@ -87,7 +87,6 @@ export function SiteFooter({ currentPage }: SiteFooterProps) {
           </div>
           <div className="footer__legal">
             <span>© 2026 TachRac</span>
-            <span>Chạy 100% trên trình duyệt bằng TensorFlow.js và @teachablemachine/image</span>
           </div>
         </div>
       </div>
