@@ -674,11 +674,17 @@ footer.closing > .wrap {
   }
   .tr-win__side {
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
     padding: 8px 10px;
     border-right: 0;
     border-bottom: 1px solid rgb(0 0 0 / 0.08);
+  }
+  .tr-win__side::-webkit-scrollbar {
+    display: none;
   }
   .tr-win__side-label {
     display: none;
@@ -686,9 +692,10 @@ footer.closing > .wrap {
   .tr-win__navbtn {
     width: auto;
     flex: none;
-    height: 28px;
-    padding: 0 9px;
-    font-size: 12px;
+    min-height: 36px;
+    height: 36px;
+    padding: 0 11px;
+    font-size: 12.5px;
   }
   .tr-win__main {
     padding: 12px;
@@ -697,6 +704,18 @@ footer.closing > .wrap {
   .tr-win__row {
     grid-template-columns: 34px minmax(0, 1fr) 42px 92px;
     gap: 8px;
+  }
+  .tr-win__bin-row {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .tr-win__bin-row .tr-win__chip {
+    font-size: 11px;
+    padding: 2px 7px;
+  }
+  .tr-win__pill--btn {
+    min-height: 36px;
+    padding: 0 12px;
   }
 }
 @container hero-art (max-width: 360px) {
@@ -1056,11 +1075,20 @@ main > section#ai-mistakes.tr-mistakes-heading-only {
 .tr-video-wrap.is-scanning {
   border-color: color-mix(in oklab, var(--accent) 55%, transparent);
 }
-.tr-video-wrap video,
-.tr-video-wrap img {
+.tr-video-wrap video {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+}
+.tr-video-wrap img.tr-preview-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 14px;
+  background: #141715;
   display: block;
 }
 .tr-preview-img {
@@ -1925,7 +1953,7 @@ main > section.tr-guide-hero {
   }
 }
 
-/* Narrow phones (320px–639px): prevent horizontal overflow & footer button wrapping */
+/* Narrow phones (320px–639px): prevent horizontal overflow, improve touch ergonomics & button alignment */
 @media (max-width: 639px) {
   .btn {
     max-width: 100%;
@@ -1939,6 +1967,43 @@ main > section.tr-guide-hero {
     padding-block: 12px;
     line-height: 1.25;
     text-align: left;
+  }
+  .tr-head-actions,
+  .section-head--split > .tr-head-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .tr-replay-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+  .tr-sample-btn {
+    min-height: 40px;
+    padding: 6px 12px;
+  }
+  .tr-scrubber {
+    min-height: 36px;
+  }
+  .tr-nav--minimal .nav__links {
+    gap: 14px;
+  }
+  .tr-nav--minimal .nav__link {
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+}
+@media (pointer: coarse) {
+  .tr-video-controls .btn-row > .btn,
+  .tr-tab,
+  .tr-sample-btn {
+    min-height: 42px;
+  }
+  .tr-replay-btn,
+  .tr-scrubber {
+    min-height: 38px;
   }
 }
 @media (max-width: 420px) {
@@ -1956,5 +2021,11 @@ main > section.tr-guide-hero {
   }
   .tr-block-head {
     gap: var(--s-2);
+  }
+  .tr-nav--minimal .nav__links {
+    gap: 10px;
+  }
+  .tr-nav--minimal .nav__link {
+    font-size: 13px;
   }
 }

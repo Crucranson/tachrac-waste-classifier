@@ -5,6 +5,7 @@ interface SiteHeaderProps {
 export function SiteHeader({ currentPage }: SiteHeaderProps) {
   const isIntro = currentPage === 'intro';
   const isScanner = currentPage === 'scanner';
+  const isGuide = currentPage === 'guide';
 
   return (
     <header className="nav tr-nav--minimal">
@@ -22,7 +23,7 @@ export function SiteHeader({ currentPage }: SiteHeaderProps) {
               href="./"
               aria-current={isIntro ? 'page' : undefined}
             >
-              Trang giới thiệu
+              Giới thiệu
             </a>
           </div>
           <div className="nav__item">
@@ -31,7 +32,16 @@ export function SiteHeader({ currentPage }: SiteHeaderProps) {
               href="scanner.html"
               aria-current={isScanner ? 'page' : undefined}
             >
-              Trang quét
+              Máy quét
+            </a>
+          </div>
+          <div className="nav__item">
+            <a
+              className="nav__link"
+              href="guide.html"
+              aria-current={isGuide ? 'page' : undefined}
+            >
+              Hướng dẫn
             </a>
           </div>
         </nav>
