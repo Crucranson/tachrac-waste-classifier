@@ -36,7 +36,7 @@ export default function IntroPage() {
                 <TachRacScriptReveal />
                 <h1 id="hero-h">Phân loại rác tức thì ngay trên trình duyệt</h1>
                 <p className="hero__lead">
-                  Mô hình AI tích hợp sẵn nhận diện rác qua webcam hoặc ảnh tải lên, chạy 100% cục bộ.
+                  Phân loại rác dễ dàng sử dụng mô hình AI.
                 </p>
                 <div className="btn-row">
                   <a className="btn btn--primary" href="scanner.html">
