@@ -116,6 +116,8 @@ export function createFocusGlowTracker<T>(
 
 interface FxController {
   destroy: () => void;
+  pause?: () => void;
+  resume?: () => void;
 }
 
 interface FxRuntime {
@@ -209,22 +211,29 @@ export function initFocusGlow(root: ParentNode = document): () => void {
       if (state === 'idle') {
         delete el.dataset.glowState;
         delete el.dataset.fxFallback;
-        fxInstance?.get(el)?.destroy();
+        // Pause instead of destroying so re-hovering resumes in < 1ms without recompiling shaders
+        fxInstance?.get(el)?.pause?.();
       } else if (state === 'fading') {
         el.dataset.glowState = 'fading';
       } else {
         el.dataset.glowState = 'active';
-        void mountOriginalEdgeGlow(el);
+        const existing = fxInstance?.get(el);
+        if (existing && !el.dataset.fxFallback) {
+          existing.resume?.();
+        } else {
+          void mountOriginalEdgeGlow(el, false);
+        }
       }
     },
   });
 
-  const mountOriginalEdgeGlow = async (el: HTMLElement): Promise<void> => {
+  const mountOriginalEdgeGlow = async (el: HTMLElement, startPaused: boolean): Promise<void> => {
     const fx = await loadFx();
     if (!fx || !el.isConnected) return;
     ensureGlBudget(fx);
-    if (tracker.getState(el) === 'idle') {
-      fx.get(el)?.destroy();
+    const currentState = tracker.getState(el);
+    if (!startPaused && currentState === 'idle') {
+      fx.get(el)?.pause?.();
       return;
     }
     if (el.dataset.fxFallback) {
@@ -232,7 +241,16 @@ export function initFocusGlow(root: ParentNode = document): () => void {
       el.style.removeProperty('background');
       fx.get(el)?.destroy();
     }
-    if (fx.get(el) || mounting.has(el)) {
+    const existing = fx.get(el);
+    if (existing) {
+      if (tracker.getState(el) === 'idle') {
+        existing.pause?.();
+      } else {
+        existing.resume?.();
+      }
+      return;
+    }
+    if (mounting.has(el)) {
       return;
     }
     mounting.add(el);
@@ -242,8 +260,12 @@ export function initFocusGlow(root: ParentNode = document): () => void {
         params: parseGlowParams(el.dataset.glowParams),
         seed: 2,
       });
-      if (!el.isConnected || tracker.getState(el) === 'idle') {
+      if (!el.isConnected) {
         controller.destroy();
+      } else if (tracker.getState(el) === 'idle') {
+        controller.pause?.();
+      } else {
+        controller.resume?.();
       }
     } catch (e) {
       console.warn('focusGlow: mount', e);
@@ -252,13 +274,35 @@ export function initFocusGlow(root: ParentNode = document): () => void {
     }
   };
 
+  let prewarmObserver: IntersectionObserver | null = null;
+  if (typeof IntersectionObserver !== 'undefined') {
+    prewarmObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const el = entry.target;
+          if (el instanceof HTMLElement) {
+            prewarmObserver?.unobserve(el);
+            void mountOriginalEdgeGlow(el, true);
+          }
+        }
+      },
+      { rootMargin: '220px 0px' }
+    );
+  }
+
+  const registerHost = (el: HTMLElement) => {
+    markGlowHost(el);
+    prewarmObserver?.observe(el);
+  };
+
   const scan = (node: ParentNode) => {
     if (node instanceof HTMLElement && node.matches(GLOW_SELECTOR)) {
-      markGlowHost(node);
+      registerHost(node);
     }
     node.querySelectorAll(GLOW_SELECTOR).forEach((el) => {
       if (el instanceof HTMLElement) {
-        markGlowHost(el);
+        registerHost(el);
       }
     });
   };
@@ -403,6 +447,7 @@ export function initFocusGlow(root: ParentNode = document): () => void {
 
   return () => {
     cancelFocusOutTimer();
+    prewarmObserver?.disconnect();
     observer?.disconnect();
     doc.removeEventListener('focusin', onFocusIn);
     doc.removeEventListener('focusout', onFocusOut);

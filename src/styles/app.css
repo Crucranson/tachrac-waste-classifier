@@ -1563,7 +1563,7 @@ html:not([data-motion="off"]) [data-glow="edge-glow"][data-glow-state="active"]:
 }
 [data-glow="edge-glow"][data-glow-state="active"] > .fx-canvas {
   opacity: 1 !important;
-  transition: opacity 240ms var(--tr-ease-out) !important;
+  transition: opacity 120ms var(--tr-ease-out) !important;
 }
 @starting-style {
   [data-glow="edge-glow"][data-glow-state="active"] > .fx-canvas {
