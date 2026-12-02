@@ -87,8 +87,8 @@ const INITIAL_SAMPLES: DemoSample[] = [
   {
     id: 'battery',
     label: 'Pin tiểu cũ',
-    binShort: 'Thu gom nguy hại · Đỏ',
-    binFull: 'Thùng đỏ nguy hại',
+    binShort: 'Điểm thu gom pin · Đỏ',
+    binFull: 'Điểm thu gom pin (Đỏ)',
     dotColor: '#ef4444',
     thumb: 'demo/used-battery.svg',
     confidence: 54,
@@ -110,6 +110,19 @@ const INITIAL_SAMPLES: DemoSample[] = [
     status: 'Đoán chuẩn',
     group: 'recycle',
     action: 'Tráng sạch phần nước ngọt',
+  },
+  {
+    id: 'background',
+    label: 'Nền / Vật lạ',
+    binShort: 'Không phân loại · Trung tính',
+    binFull: 'Nền / Vật lạ (Đặt lại rác)',
+    dotColor: '#71717a',
+    thumb: 'demo/background-object.svg',
+    confidence: 92,
+    latencyMs: 180,
+    status: 'Không có rác',
+    group: 'other',
+    action: 'Đưa 1 món rác vào giữa khung',
   },
 ];
 
@@ -272,7 +285,7 @@ export function HeroDemoWindow() {
               onClick={() => setView('bins')}
             >
               <Trash2 size={14} aria-hidden="true" />
-              6 màu thùng
+              7 phân loại
             </button>
             <button
               type="button"
@@ -392,7 +405,7 @@ export function HeroDemoWindow() {
             {view === 'bins' ? (
               <div className="tr-win__panel">
                 <div className="tr-win__head">
-                  <p className="tr-win__head-title">6 nhóm thùng tích hợp</p>
+                  <p className="tr-win__head-title">7 nhóm phân loại tích hợp</p>
                   <span className="tr-win__chip">Sẵn sàng</span>
                 </div>
                 <div className="tr-win__bins">
@@ -442,7 +455,7 @@ export function HeroDemoWindow() {
                   ))}
                 </ul>
                 <p className="tr-win__sub">
-                  Mô hình phân loại 6 nhóm rác đã tích hợp sẵn ngay trên trình duyệt.
+                  Mô hình phân loại 7 nhóm (6 loại rác và Nền / Vật lạ) đã tích hợp sẵn ngay trên trình duyệt.
                 </p>
                 <div className="tr-win__actions">
                   <a className="tr-win__link" href="guide.html">

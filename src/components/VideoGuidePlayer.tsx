@@ -15,7 +15,7 @@ const CHAPTERS: Chapter[] = [
     startSec: 0,
     endSec: 6,
     title: '1. Mở Trang quét (AI tích hợp sẵn)',
-    caption: 'Mô hình 6 nhóm rác đã tích hợp sẵn trên trình duyệt, mở trang là dùng ngay.',
+    caption: 'Mô hình 7 nhóm (6 loại rác + Nền / Vật lạ) đã tích hợp sẵn trên trình duyệt.',
   },
   {
     id: 1,
@@ -113,60 +113,63 @@ export function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number)
   ctx.textAlign = 'left';
 
   if (chapterIndex === 0) {
-    // Scene 1: 2x3 animated grid of all 6 preloaded classes + status card
+    // Scene 1: Animated grid of all 7 preloaded classes (6 waste + Nền / Vật lạ) + status card
     const classes = [
       { label: 'Nhựa tái chế', bin: 'Xanh dương', color: '#3b82f6' },
       { label: 'Giấy & Carton', bin: 'Vàng nhạt', color: '#eab308' },
       { label: 'Thủy tinh', bin: 'Xanh ngọc', color: '#14b8a6' },
       { label: 'Kim loại / Lon', bin: 'Xám bạc', color: '#94a3b8' },
       { label: 'Rác hữu cơ', bin: 'Xanh lá', color: '#22c55e' },
-      { label: 'Pin & Nguy hại', bin: 'Thùng đỏ', color: '#ef4444' },
+      { label: 'Pin', bin: 'Điểm thu gom · Đỏ', color: '#ef4444' },
+      { label: 'Nền / Vật lạ', bin: 'Không phân loại · Xám', color: '#71717a' },
     ];
     classes.forEach((cls, i) => {
-      const col = i % 2;
-      const row = Math.floor(i / 2);
+      const isFullRow = i === 6;
+      const col = isFullRow ? 0 : i % 2;
+      const row = isFullRow ? 3 : Math.floor(i / 2);
       const x = 32 + col * 184;
-      const y = 84 + row * 78;
-      const enter = Math.min(1, Math.max(0, (localT * 4 - i * 0.25) * 1.4));
+      const y = 70 + row * 68;
+      const cardW = isFullRow ? 356 : 172;
+      const enter = Math.min(1, Math.max(0, (localT * 4 - i * 0.22) * 1.4));
       ctx.save();
       ctx.globalAlpha = 0.62 + enter * 0.38;
       ctx.fillStyle = '#181c19';
       ctx.strokeStyle = 'rgba(255,255,255,0.14)';
-      drawRoundedRect(ctx, x, y, 172, 64, 10);
+      drawRoundedRect(ctx, x, y, cardW, 56, 10);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = cls.color;
       ctx.beginPath();
-      ctx.arc(x + 18, y + 24, 5, 0, Math.PI * 2);
+      ctx.arc(x + 18, y + 21, 5, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#ffffff';
       ctx.font = '600 13px Manrope, sans-serif';
-      ctx.fillText(cls.label, x + 31, y + 28);
+      ctx.fillText(cls.label, x + 31, y + 25);
       ctx.fillStyle = '#b4bbb6';
-      ctx.font = '400 11.5px "JetBrains Mono", monospace';
-      ctx.fillText(cls.bin, x + 31, y + 48);
+      ctx.font = '400 11px "JetBrains Mono", monospace';
+      ctx.fillText(cls.bin, x + 31, y + 43);
       ctx.restore();
     });
 
     const pulse = 0.5 + 0.5 * Math.sin(localT * Math.PI * 3);
     ctx.fillStyle = '#181c19';
     ctx.strokeStyle = `rgba(218, 250, 156, ${0.35 + pulse * 0.5})`;
-    drawRoundedRect(ctx, 412, 92, 276, 212, 12);
+    drawRoundedRect(ctx, 412, 86, 276, 224, 12);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#dafa9c';
     ctx.font = '600 15px Manrope, sans-serif';
-    ctx.fillText('Mô hình AI tích hợp sẵn', 434, 128);
-    ['6 nhóm rác tiêu chuẩn', 'WebGL cục bộ · 0 MB tải lên'].forEach((opt, idx) => {
+    ctx.fillText('Mô hình AI tích hợp sẵn', 434, 122);
+    ['7 nhóm (6 rác + Nền / Vật lạ)', 'WebGL cục bộ · 0 MB tải lên'].forEach((opt, idx) => {
       ctx.fillStyle = idx === 0 ? '#232b24' : '#141816';
-      drawRoundedRect(ctx, 434, 152 + idx * 52, 232, 40, 8);
+      drawRoundedRect(ctx, 434, 148 + idx * 54, 232, 42, 8);
       ctx.fill();
       ctx.fillStyle = '#e5eae6';
-      ctx.font = '500 13px Manrope, sans-serif';
-      ctx.fillText(opt, 448, 177 + idx * 52);
+      ctx.font = '500 12.5px Manrope, sans-serif';
+      ctx.fillText(opt, 446, 174 + idx * 54);
     });
   } else if (chapterIndex === 1) {
     // Scene 2: Choose Image Upload (dropzone + sample chips) or Live Webcam (250 ms)
@@ -306,27 +309,30 @@ export function renderVideoFrame(ctx: CanvasRenderingContext2D, timeSec: number)
       { label: 'Thủy tinh · Ngọc', color: '#14b8a6' },
       { label: 'Kim loại · Xám', color: '#94a3b8' },
       { label: 'Hữu cơ · Xanh lá', color: '#22c55e' },
-      { label: 'Nguy hại · Đỏ', color: '#ef4444' },
+      { label: 'Pin · Đỏ', color: '#ef4444' },
+      { label: 'Nền / Vật lạ · Xám', color: '#71717a' },
     ];
     bins.forEach((bin, i) => {
-      const col = i % 3;
-      const row = Math.floor(i / 3);
-      const bx = 48 + col * 212;
-      const by = 258 + row * 40;
+      const isSecondRow = i >= 4;
+      const col = isSecondRow ? i - 4 : i;
+      const pillW = 150;
+      const gap = 8;
+      const bx = isSecondRow ? 127 + col * (pillW + gap) : 48 + col * (pillW + gap);
+      const by = isSecondRow ? 296 : 256;
       ctx.fillStyle = '#181c19';
       ctx.strokeStyle = i === 0 ? '#3b82f6' : 'rgba(255,255,255,0.12)';
-      drawRoundedRect(ctx, bx, by, 198, 30, 15);
+      drawRoundedRect(ctx, bx, by, pillW, 30, 15);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = bin.color;
       ctx.beginPath();
-      ctx.arc(bx + 16, by + 15, 5, 0, Math.PI * 2);
+      ctx.arc(bx + 14, by + 15, 4.5, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#e5eae6';
-      ctx.font = '500 12px Manrope, sans-serif';
-      ctx.fillText(bin.label, bx + 28, by + 19);
+      ctx.font = '500 11.5px Manrope, sans-serif';
+      ctx.fillText(bin.label, bx + 25, by + 19);
     });
   }
 

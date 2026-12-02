@@ -9,7 +9,8 @@ const SAMPLE_IMAGES = [
   { label: 'Lọ thủy tinh', src: 'demo/glass-jar.svg' },
   { label: 'Vỏ lon', src: 'demo/aluminum-can.svg' },
   { label: 'Hữu cơ', src: 'demo/organic-fruit.svg' },
-  { label: 'Pin cũ', src: 'demo/used-battery.svg' },
+  { label: 'Pin', src: 'demo/used-battery.svg' },
+  { label: 'Nền / Vật lạ', src: 'demo/background-object.svg' },
 ] as const;
 
 interface ImageUploaderProps {

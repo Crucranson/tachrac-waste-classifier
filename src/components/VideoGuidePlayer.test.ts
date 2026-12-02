@@ -59,4 +59,18 @@ describe('VideoGuidePlayer helpers', () => {
       expect(texts.length).toBeGreaterThan(0);
     }
   });
+
+  it('displays Pin and Nền / Vật lạ (without Nguy hại) in Scene 1 and Scene 4', () => {
+    const scene1 = createMockCanvasContext();
+    renderVideoFrame(scene1.ctx, 1);
+    expect(scene1.texts).toContain('Pin');
+    expect(scene1.texts).toContain('Nền / Vật lạ');
+    expect(scene1.texts.some((t) => /nguy hại/i.test(t))).toBe(false);
+
+    const scene4 = createMockCanvasContext();
+    renderVideoFrame(scene4.ctx, 20);
+    expect(scene4.texts).toContain('Pin · Đỏ');
+    expect(scene4.texts).toContain('Nền / Vật lạ · Xám');
+    expect(scene4.texts.some((t) => /nguy hại/i.test(t))).toBe(false);
+  });
 });

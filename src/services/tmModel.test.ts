@@ -51,11 +51,11 @@ describe('validateModelFiles', () => {
 });
 
 describe('createDemoModel and predictFromElement', () => {
-  it('returns sorted predictions across all 6 built-in classes summing to approximately 1', async () => {
+  it('returns sorted predictions across all 7 built-in classes summing to approximately 1', async () => {
     const demo = createDemoModel();
     const fakeEl = { width: 320, height: 240 } as HTMLCanvasElement;
     const preds = await predictFromElement(demo, fakeEl);
-    expect(preds.length).toBe(6);
+    expect(preds.length).toBe(7);
     for (let i = 1; i < preds.length; i += 1) {
       expect(preds[i - 1].probability).toBeGreaterThanOrEqual(preds[i].probability);
     }
@@ -68,7 +68,8 @@ describe('createDemoModel and predictFromElement', () => {
     const cases = [
       { src: 'demo/pet-bottle.svg', expected: 'Nhựa tái chế' },
       { src: 'demo/glass-jar.svg', expected: 'Thủy tinh' },
-      { src: 'demo/used-battery.svg', expected: 'Pin & Nguy hại' },
+      { src: 'demo/used-battery.svg', expected: 'Pin' },
+      { src: 'demo/background-object.svg', expected: 'Nền / Vật lạ' },
     ];
 
     for (const item of cases) {

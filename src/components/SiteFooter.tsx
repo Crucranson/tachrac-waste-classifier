@@ -24,7 +24,7 @@ export function SiteFooter({ currentPage }: SiteFooterProps) {
                 ? 'Mở trang quét trực tiếp với mô hình AI tích hợp sẵn hoặc xem trang hướng dẫn chi tiết kèm video từng bước.'
                 : isGuide
                   ? 'Chuyển sang trang quét để bật webcam hoặc tải ảnh rác lên — mô hình AI của nhóm đã sẵn sàng phân loại ngay.'
-                  : 'Xem video minh họa cách chọn chế độ quét, giữ khoảng cách 20–40 cm và đối chiếu 6 màu thùng rác.'}
+                  : 'Xem video minh họa cách chọn chế độ quét, giữ khoảng cách 20–40 cm và đối chiếu 7 nhóm phân loại.'}
             </p>
           </div>
           <a

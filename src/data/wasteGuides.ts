@@ -68,29 +68,29 @@ export const WASTE_GUIDES: Record<WasteCategoryId, WasteGuide> = {
   },
   hazardous: {
     categoryId: 'hazardous',
-    labelVi: 'Rác nguy hại và điện tử',
-    binName: 'Điểm thu gom nguy hại (Đỏ)',
+    labelVi: 'Pin',
+    binName: 'Điểm thu gom pin (Đỏ)',
     binColor: '#ef4444',
     accentHex: '#ef4444',
     thumb: 'demo/used-battery.svg',
     instructions: [
-      'Không bỏ chung pin, bóng đèn huỳnh quang hoặc linh kiện điện tử vào rác sinh hoạt.',
-      'Dán băng dính hai đầu cực pin cũ và mang tới điểm thu gom chuyên biệt.',
+      'Không bỏ chung pin cũ vào thùng rác sinh hoạt thông thường.',
+      'Dán băng dính hai đầu cực pin cũ và mang tới điểm thu gom pin chuyên biệt.',
     ],
     tip: 'Một viên pin tiểu bị rò rỉ có thể gây ô nhiễm nguồn nước ngầm trong thời gian dài.',
   },
   other: {
     categoryId: 'other',
-    labelVi: 'Rác thông thường / Nhãn tùy chỉnh',
-    binName: 'Thùng rác còn lại (Trung tính)',
+    labelVi: 'Nền / Vật lạ',
+    binName: 'Không phân loại / Nền (Xám)',
     binColor: '#71717a',
     accentHex: '#71717a',
-    thumb: 'demo/mixed-waste.svg',
+    thumb: 'demo/background-object.svg',
     instructions: [
-      'Kiểm tra xem vật thể có dính bẩn hoặc pha trộn nhiều vật liệu không thể tách rời hay không.',
-      'Đối chiếu quy định phân loại tại địa phương hoặc nhãn lớp bạn đã huấn luyện.',
+      'Khung hình hiện là nền trống hoặc vật lạ không thuộc 6 loại rác cần phân loại.',
+      'Đặt 1 món rác rõ nét vào giữa khung (cách camera 20–40 cm) để AI nhận diện lại.',
     ],
-    tip: 'Với vật thể ghép từ nhiều chất liệu, hãy tách riêng phần nhựa hoặc giấy sạch trước khi bỏ phần còn lại vào thùng trung tính.',
+    tip: 'Nhóm Nền / Vật lạ giúp AI tránh đoán nhầm khi trước camera chưa có rác hoặc chỉ có tay và mặt bàn.',
   },
 };
 
@@ -101,9 +101,14 @@ export const WASTE_GUIDE_LIST: WasteGuide[] = [
   WASTE_GUIDES.metal,
   WASTE_GUIDES.organic,
   WASTE_GUIDES.hazardous,
+  WASTE_GUIDES.other,
 ];
 
 const KEYWORD_RULES: Array<{ categoryId: WasteCategoryId; keywords: string[] }> = [
+  {
+    categoryId: 'other',
+    keywords: ['nen', 'vat la', 'background', 'khong co rac', 'empty', 'unknown', 'other', 'nothing'],
+  },
   {
     categoryId: 'hazardous',
     keywords: ['hazard', 'battery', 'batteries', 'ewaste', 'e-waste', 'pin', 'nguy hai', 'dien tu', 'bong den', 'hoa chat'],

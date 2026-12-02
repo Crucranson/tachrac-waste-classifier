@@ -13,7 +13,7 @@ const SCAN_METHODS = [
     title: 'Cách 1 · Quét qua Tải ảnh',
     points: [
       'Kéo thả ảnh rác (JPG, PNG, WebP) hoặc bấm Chọn ảnh từ thiết bị.',
-      'Chưa có sẵn ảnh? Bấm nhanh 1 trong 6 ảnh mẫu để xem AI trả kết quả ngay.',
+      'Chưa có sẵn ảnh? Bấm nhanh 1 trong 7 ảnh mẫu để xem AI trả kết quả ngay.',
       'Phù hợp khi kiểm tra ảnh chụp rõ nét từng vật thể tĩnh.',
     ],
   },
@@ -148,9 +148,9 @@ export default function GuidePage() {
           <div className="wrap">
             <div className="section-head">
               <h2 id="bins-h">
-                Bảng 6 nhóm rác và cách sơ chế nhanh.{' '}
+                Bảng 7 nhóm phân loại và cách xử lý nhanh.{' '}
                 <span className="muted">
-                  Đối chiếu màu thùng gợi ý trên Trang quét trước khi bỏ rác.
+                  Đối chiếu 6 nhóm rác cùng lớp Nền / Vật lạ trên Trang quét trước khi bỏ rác.
                 </span>
               </h2>
             </div>

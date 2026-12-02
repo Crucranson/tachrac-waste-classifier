@@ -11,7 +11,8 @@ const BUILTIN_LABELS = [
   'Thủy tinh',
   'Kim loại / Vỏ lon',
   'Rác hữu cơ',
-  'Pin & Nguy hại',
+  'Pin',
+  'Nền / Vật lạ',
 ];
 
 const SAMPLE_SRC_LABELS: Array<{ token: string; label: string; score: number }> = [
@@ -20,7 +21,9 @@ const SAMPLE_SRC_LABELS: Array<{ token: string; label: string; score: number }> 
   { token: 'glass-jar', label: 'Thủy tinh', score: 92 },
   { token: 'aluminum-can', label: 'Kim loại / Vỏ lon', score: 89 },
   { token: 'organic-fruit', label: 'Rác hữu cơ', score: 90 },
-  { token: 'used-battery', label: 'Pin & Nguy hại', score: 88 },
+  { token: 'used-battery', label: 'Pin', score: 88 },
+  { token: 'background-object', label: 'Nền / Vật lạ', score: 90 },
+  { token: 'mixed-waste', label: 'Nền / Vật lạ', score: 90 },
 ];
 
 export function normalizeModelUrl(rawInput: string): {
