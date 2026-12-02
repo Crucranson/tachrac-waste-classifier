@@ -119,6 +119,7 @@ interface FxController {
 }
 
 interface FxRuntime {
+  config?: { maxLive?: number };
   load: (id: string) => Promise<unknown>;
   mount: (
     el: HTMLElement,
@@ -131,6 +132,7 @@ interface FxRuntime {
 
 const GLOW_SELECTOR = '[data-glow="edge-glow"]';
 const INPUT_SELECTOR = 'input, textarea, select';
+const MIN_GL_BUDGET = 12;
 const initializedDocs = new WeakSet<Document>();
 
 function markGlowHost(el: HTMLElement): void {
@@ -169,9 +171,15 @@ export function initFocusGlow(root: ParentNode = document): () => void {
   initializedDocs.add(doc);
 
   const win = doc.defaultView as (Window & { __tpGlMax?: number }) | null;
-  if (win) {
-    win.__tpGlMax = Math.max(win.__tpGlMax ?? 0, 12);
-  }
+  const ensureGlBudget = (fx?: FxRuntime | null) => {
+    if (win) {
+      win.__tpGlMax = Math.max(win.__tpGlMax ?? 0, MIN_GL_BUDGET);
+    }
+    if (fx?.config) {
+      fx.config.maxLive = Math.max(fx.config.maxLive ?? 0, MIN_GL_BUDGET);
+    }
+  };
+  ensureGlBudget();
 
   let fxPromise: Promise<FxRuntime | null> | null = null;
   let fxInstance: FxRuntime | null = null;
@@ -184,6 +192,7 @@ export function initFocusGlow(root: ParentNode = document): () => void {
         .then((mod) => {
           const runtime = (mod.default ?? mod) as FxRuntime;
           fxInstance = runtime;
+          ensureGlBudget(runtime);
           void runtime.load('edge-glow').catch(() => {});
           return runtime;
         })
@@ -199,6 +208,7 @@ export function initFocusGlow(root: ParentNode = document): () => void {
     onStateChange: (el, state) => {
       if (state === 'idle') {
         delete el.dataset.glowState;
+        delete el.dataset.fxFallback;
         fxInstance?.get(el)?.destroy();
       } else if (state === 'fading') {
         el.dataset.glowState = 'fading';
@@ -212,9 +222,15 @@ export function initFocusGlow(root: ParentNode = document): () => void {
   const mountOriginalEdgeGlow = async (el: HTMLElement): Promise<void> => {
     const fx = await loadFx();
     if (!fx || !el.isConnected) return;
+    ensureGlBudget(fx);
     if (tracker.getState(el) === 'idle') {
       fx.get(el)?.destroy();
       return;
+    }
+    if (el.dataset.fxFallback) {
+      delete el.dataset.fxFallback;
+      el.style.removeProperty('background');
+      fx.get(el)?.destroy();
     }
     if (fx.get(el) || mounting.has(el)) {
       return;
