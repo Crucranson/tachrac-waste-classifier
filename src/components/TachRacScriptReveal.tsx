@@ -3,11 +3,11 @@ import { Shuffle } from 'lucide-react';
 
 export type WordmarkEffectId =
   | 'pixel-appear'
-  | 'scanline-sweep'
-  | 'kinetic-split'
-  | 'optical-lock'
-  | 'dot-halftone'
-  | 'slice-snap';
+  | 'iris-aperture'
+  | 'ribbon-curtain'
+  | 'magnetic-assemble'
+  | 'ink-stroke'
+  | 'focus-pull';
 
 export interface WordmarkPreset {
   id: WordmarkEffectId;
@@ -30,17 +30,17 @@ export const WORDMARK_PRESETS: WordmarkPreset[] = [
     durationMs: 1150,
   },
   {
-    id: 'scanline-sweep',
-    label: 'Scanline Sweep',
+    id: 'iris-aperture',
+    label: 'Iris Aperture',
     fontName: 'Unbounded',
     fontFamily: '"Unbounded", "Manrope", system-ui, sans-serif',
     fontSize: 64,
     fontWeight: 700,
-    durationMs: 950,
+    durationMs: 920,
   },
   {
-    id: 'kinetic-split',
-    label: 'Kinetic Split',
+    id: 'ribbon-curtain',
+    label: 'Ribbon Curtain',
     fontName: 'Outfit',
     fontFamily: '"Outfit", "Manrope", system-ui, sans-serif',
     fontSize: 82,
@@ -48,31 +48,31 @@ export const WORDMARK_PRESETS: WordmarkPreset[] = [
     durationMs: 880,
   },
   {
-    id: 'optical-lock',
-    label: 'Optical Lock',
+    id: 'magnetic-assemble',
+    label: 'Magnetic Assemble',
     fontName: 'Chakra Petch',
     fontFamily: '"Chakra Petch", "Manrope", system-ui, sans-serif',
     fontSize: 80,
     fontWeight: 700,
-    durationMs: 980,
+    durationMs: 940,
   },
   {
-    id: 'dot-halftone',
-    label: 'Dot Halftone',
+    id: 'ink-stroke',
+    label: 'Ink Stroke',
     fontName: 'Bricolage Grotesque',
     fontFamily: '"Bricolage Grotesque", "Manrope", system-ui, sans-serif',
     fontSize: 80,
     fontWeight: 700,
-    durationMs: 1050,
+    durationMs: 1020,
   },
   {
-    id: 'slice-snap',
-    label: 'Slice Snap',
+    id: 'focus-pull',
+    label: 'Focus Pull',
     fontName: 'Archivo Black',
     fontFamily: '"Archivo Black", "Manrope", system-ui, sans-serif',
     fontSize: 72,
     fontWeight: 400,
-    durationMs: 850,
+    durationMs: 860,
   },
 ];
 
@@ -103,12 +103,11 @@ interface GridCell {
 
 const WORDMARK_TEXT = 'TachRac';
 const WORDMARK_INK = '#f5f9f2';
-const PRESET_STORAGE_KEY = 'tachrac-wordmark-preset-v2';
+const PRESET_STORAGE_KEY = 'tachrac-wordmark-preset-v3';
 const LOGICAL_WIDTH = 500;
 const LOGICAL_HEIGHT = 144;
 const BASELINE_Y = 104;
 const SQUARE_COLORS = ['#dafa9c', '#bef264', '#86efac', '#f5f9f2'];
-const OPTICAL_GLYPHS = '0123456789ABCDEF+-/[]';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -124,7 +123,6 @@ function easeSmoothOut(t: number): number {
 function organicStagger(index: number, total: number, maxSpread: number): number {
   if (total <= 1) return 0;
   const norm = index / (total - 1);
-  // Ease-out curve on delays makes early letters lead and later letters catch up as one wave
   return (1 - Math.pow(1 - norm, 1.65)) * maxSpread;
 }
 
@@ -197,6 +195,44 @@ function drawAccentRule(ctx: CanvasRenderingContext2D, progress = 1): void {
   ctx.restore();
 }
 
+function drawFocusBrackets(
+  ctx: CanvasRenderingContext2D,
+  padX: number,
+  padY: number,
+  alpha: number
+): void {
+  if (alpha <= 0.01) return;
+  const x1 = 44 - padX;
+  const x2 = LOGICAL_WIDTH - 44 + padX;
+  const y1 = 22 - padY;
+  const y2 = 122 + padY;
+  const arm = 14;
+
+  ctx.save();
+  ctx.strokeStyle = `rgba(218, 250, 156, ${alpha.toFixed(3)})`;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'square';
+  ctx.beginPath();
+  // Top-left
+  ctx.moveTo(x1, y1 + arm);
+  ctx.lineTo(x1, y1);
+  ctx.lineTo(x1 + arm, y1);
+  // Top-right
+  ctx.moveTo(x2 - arm, y1);
+  ctx.lineTo(x2, y1);
+  ctx.lineTo(x2, y1 + arm);
+  // Bottom-left
+  ctx.moveTo(x1, y2 - arm);
+  ctx.lineTo(x1, y2);
+  ctx.lineTo(x1 + arm, y2);
+  // Bottom-right
+  ctx.moveTo(x2 - arm, y2);
+  ctx.lineTo(x2, y2);
+  ctx.lineTo(x2, y2 - arm);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function buildSharpScriptCanvas(
   dpr: number,
   preset: WordmarkPreset
@@ -204,7 +240,6 @@ function buildSharpScriptCanvas(
   canvas: HTMLCanvasElement;
   points: SamplePoint[];
   tiers: Map<number, GridCell[]>;
-  halftoneCells: GridCell[];
 } {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(LOGICAL_WIDTH * dpr);
@@ -212,7 +247,7 @@ function buildSharpScriptCanvas(
 
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    return { canvas, points: [], tiers: new Map(), halftoneCells: [] };
+    return { canvas, points: [], tiers: new Map() };
   }
 
   ctx.save();
@@ -222,27 +257,27 @@ function buildSharpScriptCanvas(
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'center';
 
-  const centerX = LOGICAL_WIDTH / 2;
   ctx.fillStyle = WORDMARK_INK;
-  ctx.fillText(WORDMARK_TEXT, centerX, BASELINE_Y);
+  ctx.fillText(WORDMARK_TEXT, LOGICAL_WIDTH / 2, BASELINE_Y);
 
   drawAccentRule(ctx, 1);
   ctx.restore();
 
-  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   const points: SamplePoint[] = [];
-  const sampleStep = Math.max(3, Math.round(4 * dpr));
-  for (let py = 0; py < canvas.height; py += sampleStep) {
-    for (let px = 0; px < canvas.width; px += sampleStep) {
-      const alpha = imgData[(py * canvas.width + px) * 4 + 3];
-      if (alpha > 110) {
-        points.push({ x: px / dpr, y: py / dpr });
+  const tiers = new Map<number, GridCell[]>();
+
+  if (preset.id === 'pixel-appear') {
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    const sampleStep = Math.max(3, Math.round(4 * dpr));
+    for (let py = 0; py < canvas.height; py += sampleStep) {
+      for (let px = 0; px < canvas.width; px += sampleStep) {
+        const alpha = imgData[(py * canvas.width + px) * 4 + 3];
+        if (alpha > 110) {
+          points.push({ x: px / dpr, y: py / dpr });
+        }
       }
     }
-  }
 
-  const tiers = new Map<number, GridCell[]>();
-  if (preset.id === 'pixel-appear') {
     for (const size of [12, 8, 5, 3]) {
       const cells: GridCell[] = [];
       for (let ly = 0; ly < LOGICAL_HEIGHT; ly += size) {
@@ -262,28 +297,7 @@ function buildSharpScriptCanvas(
     }
   }
 
-  const halftoneCells: GridCell[] = [];
-  if (preset.id === 'dot-halftone') {
-    const step = 6;
-    for (let ly = 0; ly < LOGICAL_HEIGHT; ly += step) {
-      for (let lx = 0; lx < LOGICAL_WIDTH; lx += step) {
-        const sx = Math.min(canvas.width - 1, Math.round((lx + step * 0.5) * dpr));
-        const sy = Math.min(canvas.height - 1, Math.round((ly + step * 0.5) * dpr));
-        const idx = (sy * canvas.width + sx) * 4;
-        if (imgData[idx + 3] > 75) {
-          const distFromCenter = Math.hypot(
-            (lx - LOGICAL_WIDTH / 2) / (LOGICAL_WIDTH / 2),
-            (ly - 72) / 72
-          );
-          const threshold = clamp(distFromCenter * 0.36 + hashCell(lx, ly) * 0.24, 0, 0.62);
-          const color = SQUARE_COLORS[Math.floor(hashCell(lx * 3, ly * 5) * SQUARE_COLORS.length)];
-          halftoneCells.push({ x: lx + step * 0.5, y: ly + step * 0.5, threshold, color });
-        }
-      }
-    }
-  }
-
-  return { canvas, points, tiers, halftoneCells };
+  return { canvas, points, tiers };
 }
 
 const PERIPHERAL_GLINTS = [
@@ -334,10 +348,7 @@ export function TachRacScriptReveal() {
     const runAnimation = () => {
       if (cancelled) return;
 
-      const { canvas: sharpCanvas, points, tiers, halftoneCells } = buildSharpScriptCanvas(
-        dpr,
-        preset
-      );
+      const { canvas: sharpCanvas, points, tiers } = buildSharpScriptCanvas(dpr, preset);
 
       if (reducedMotion || isHeadlessShot) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -372,14 +383,23 @@ export function TachRacScriptReveal() {
         spawnSquare(14, 0.2);
       }
 
+      // Pre-measure character x-positions for magnetic-assemble
       ctx.save();
       ctx.font = `${preset.fontWeight} ${preset.fontSize}px ${preset.fontFamily}`;
       const totalTextWidth = ctx.measureText(WORDMARK_TEXT).width;
-      const charPositions: Array<{ ch: string; x: number; w: number }> = [];
+      const charPositions: Array<{ ch: string; x: number; dx: number; dy: number }> = [];
       let cursorX = LOGICAL_WIDTH / 2 - totalTextWidth / 2;
-      for (const ch of WORDMARK_TEXT) {
+      for (let i = 0; i < WORDMARK_TEXT.length; i += 1) {
+        const ch = WORDMARK_TEXT[i];
         const w = ctx.measureText(ch).width;
-        charPositions.push({ ch, x: cursorX, w });
+        const fromLeft = i < WORDMARK_TEXT.length / 2 ? -1 : 1;
+        const fromTop = i % 2 === 0 ? -1 : 1;
+        charPositions.push({
+          ch,
+          x: cursorX,
+          dx: fromLeft * (10 + (i % 3) * 3),
+          dy: fromTop * (12 + ((i + 1) % 2) * 5),
+        });
         cursorX += w;
       }
       ctx.restore();
@@ -395,13 +415,13 @@ export function TachRacScriptReveal() {
         const elapsed = now - startTime;
         const linear = clamp(elapsed / preset.durationMs, 0, 1);
         const eased = easeSmoothOut(linear);
-        // Accent rule lands with the lead in the final ~28% of the timeline (choreograph Step 3)
         const ruleProgress = easeSmoothOut(clamp((linear - 0.68) / 0.28, 0, 1));
 
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         if (preset.id === 'pixel-appear') {
+          // Original Pixel Appear (preserved)
           const cellSize = getSteppedCellSize(eased);
           const mosaicCells = tiers.get(cellSize);
           const mosaicAlpha =
@@ -428,7 +448,7 @@ export function TachRacScriptReveal() {
             ctx.save();
             ctx.globalAlpha = sharpAlpha;
             if (eased < 0.94 && 'filter' in ctx) {
-              const haloBlur = (1 - sharpAlpha) * 3; // --blur-medium (3px -> 0)
+              const haloBlur = (1 - sharpAlpha) * 3;
               if (haloBlur > 0.15) {
                 ctx.filter = `blur(${haloBlur.toFixed(1)}px)`;
               }
@@ -464,158 +484,151 @@ export function TachRacScriptReveal() {
             ctx.fillRect(Math.round(sq.x), Math.round(sq.y), sq.size, sq.size);
           }
           ctx.restore();
-        } else if (preset.id === 'scanline-sweep') {
-          const sweepX = 48 + eased * (LOGICAL_WIDTH - 96);
+        } else if (preset.id === 'iris-aperture') {
+          // Circular lens iris expanding from center with focal blur settle
+          const cx = LOGICAL_WIDTH / 2;
+          const cy = LOGICAL_HEIGHT / 2;
+          const radius = 14 + eased * 255;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx * dpr, cy * dpr, radius * dpr, 0, Math.PI * 2);
+          ctx.clip();
+          if (eased < 0.92 && 'filter' in ctx) {
+            const blurPx = (1 - eased) * 3;
+            if (blurPx > 0.15) ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+          }
+          ctx.drawImage(sharpCanvas, 0, 0);
+          ctx.restore();
+
+          if (linear < 0.94) {
+            const ringAlpha = clamp((1 - linear) * 1.4, 0, 0.72);
+            ctx.save();
+            ctx.scale(dpr, dpr);
+            ctx.strokeStyle = `rgba(218, 250, 156, ${ringAlpha.toFixed(3)})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        } else if (preset.id === 'ribbon-curtain') {
+          // Dual symmetrical sorting gates opening outward from center
+          const cx = LOGICAL_WIDTH / 2;
+          const halfW = eased * (LOGICAL_WIDTH / 2);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(
+            Math.round((cx - halfW) * dpr),
+            0,
+            Math.round(halfW * 2 * dpr),
+            canvas.height
+          );
+          ctx.clip();
+          ctx.drawImage(sharpCanvas, 0, 0);
+          ctx.restore();
 
           if (linear < 0.95) {
+            const barAlpha = clamp((1 - linear) * 2.2, 0, 0.85);
+            ctx.save();
+            ctx.scale(dpr, dpr);
+            ctx.fillStyle = `rgba(218, 250, 156, ${barAlpha.toFixed(3)})`;
+            ctx.fillRect(cx - halfW - 1, 24, 2, 96);
+            ctx.fillRect(cx + halfW - 1, 24, 2, 96);
+            ctx.restore();
+          }
+        } else if (preset.id === 'magnetic-assemble') {
+          // Characters glide smoothly inward along restrained diagonal vectors with organic stagger
+          if (linear >= 1) {
+            ctx.drawImage(sharpCanvas, 0, 0);
+          } else {
+            ctx.save();
+            ctx.scale(dpr, dpr);
+            ctx.font = `${preset.fontWeight} ${preset.fontSize}px ${preset.fontFamily}`;
+            ctx.textBaseline = 'alphabetic';
+            ctx.textAlign = 'left';
+
+            charPositions.forEach((item, idx) => {
+              const startAt = organicStagger(idx, charPositions.length, 0.22);
+              const local = clamp((linear - startAt) / 0.62, 0, 1);
+              if (local <= 0) return;
+              const p = easeSmoothOut(local);
+              const ox = (1 - p) * item.dx;
+              const oy = (1 - p) * item.dy;
+
+              ctx.save();
+              ctx.globalAlpha = clamp(p * 1.15, 0, 1);
+              if (p < 0.94 && 'filter' in ctx) {
+                const blurPx = (1 - p) * 2.5;
+                if (blurPx > 0.15) ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+              }
+              ctx.fillStyle = WORDMARK_INK;
+              ctx.fillText(item.ch, item.x + ox, BASELINE_Y + oy);
+              ctx.restore();
+            });
+
+            drawAccentRule(ctx, ruleProgress);
+            ctx.restore();
+          }
+        } else if (preset.id === 'ink-stroke') {
+          // Vector hairline contour draws first, then solid ink fills in smoothly
+          if (linear >= 1) {
+            ctx.drawImage(sharpCanvas, 0, 0);
+          } else {
+            const strokePhase = easeSmoothOut(clamp(linear / 0.65, 0, 1));
+            const fillPhase = easeSmoothOut(clamp((linear - 0.38) / 0.56, 0, 1));
+
             ctx.save();
             ctx.scale(dpr, dpr);
             ctx.font = `${preset.fontWeight} ${preset.fontSize}px ${preset.fontFamily}`;
             ctx.textBaseline = 'alphabetic';
             ctx.textAlign = 'center';
-            ctx.strokeStyle = `rgba(218, 250, 156, ${(1 - eased) * 0.28})`;
-            ctx.lineWidth = 1.25;
-            ctx.strokeText(WORDMARK_TEXT, LOGICAL_WIDTH / 2, BASELINE_Y);
-            ctx.restore();
-          }
 
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(0, 0, Math.round(sweepX * dpr), canvas.height);
-          ctx.clip();
-          ctx.drawImage(sharpCanvas, 0, 0);
-          ctx.restore();
-
-          if (linear < 0.98) {
-            const beamAlpha = clamp((1 - linear) * 4.5, 0, 1);
-            ctx.save();
-            ctx.scale(dpr, dpr);
-            const trail = ctx.createLinearGradient(sweepX - 38, 0, sweepX + 4, 0);
-            trail.addColorStop(0, 'rgba(218, 250, 156, 0)');
-            trail.addColorStop(1, `rgba(218, 250, 156, ${0.3 * beamAlpha})`);
-            ctx.fillStyle = trail;
-            ctx.fillRect(sweepX - 38, 22, 38, 102);
-
-            ctx.fillStyle = `rgba(218, 250, 156, ${0.95 * beamAlpha})`;
-            ctx.fillRect(sweepX - 1, 20, 2.5, 106);
-            ctx.fillRect(sweepX - 6, 20, 12, 2);
-            ctx.fillRect(sweepX - 6, 124, 12, 2);
-            ctx.restore();
-          }
-        } else if (preset.id === 'kinetic-split') {
-          if (linear >= 1) {
-            ctx.drawImage(sharpCanvas, 0, 0);
-          } else {
-            ctx.save();
-            ctx.scale(dpr, dpr);
-            ctx.font = `${preset.fontWeight} ${preset.fontSize}px ${preset.fontFamily}`;
-            ctx.textBaseline = 'alphabetic';
-            ctx.textAlign = 'left';
-
-            ctx.save();
-            ctx.beginPath();
-            ctx.rect(0, 0, LOGICAL_WIDTH, BASELINE_Y + 12);
-            ctx.clip();
-
-            charPositions.forEach((item, idx) => {
-              // Non-uniform organic wave stagger (maxSpread 0.24 => ~210ms total stagger)
-              const startAt = organicStagger(idx, charPositions.length, 0.24);
-              const local = clamp((linear - startAt) / 0.58, 0, 1);
-              if (local <= 0) return;
-              const p = easeSmoothOut(local);
-              // Restrained 18px rise + --blur-medium (3px -> 0) per transitions-polish
-              const lift = (1 - p) * 18;
+            if (fillPhase < 0.98) {
               ctx.save();
-              ctx.globalAlpha = clamp(p * 1.15, 0, 1);
-              if (p < 0.95 && 'filter' in ctx) {
-                const blurPx = (1 - p) * 3;
-                if (blurPx > 0.15) ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
-              }
-              ctx.fillStyle = WORDMARK_INK;
-              ctx.fillText(item.ch, item.x, BASELINE_Y + lift);
+              ctx.strokeStyle = `rgba(218, 250, 156, ${(1 - fillPhase * 0.85).toFixed(3)})`;
+              ctx.lineWidth = 1.6;
+              ctx.setLineDash([strokePhase * 260, 260]);
+              ctx.strokeText(WORDMARK_TEXT, LOGICAL_WIDTH / 2, BASELINE_Y);
               ctx.restore();
-            });
-            ctx.restore();
-
-            drawAccentRule(ctx, ruleProgress);
-            ctx.restore();
-          }
-        } else if (preset.id === 'optical-lock') {
-          if (linear >= 1) {
-            ctx.drawImage(sharpCanvas, 0, 0);
-          } else {
-            ctx.save();
-            ctx.scale(dpr, dpr);
-            ctx.font = `${preset.fontWeight} ${preset.fontSize}px ${preset.fontFamily}`;
-            ctx.textBaseline = 'alphabetic';
-            ctx.textAlign = 'left';
-            const tick = Math.floor(elapsed / 42);
-
-            charPositions.forEach((item, idx) => {
-              const startAt = organicStagger(idx, charPositions.length, 0.14);
-              const lockAt = 0.26 + organicStagger(idx, charPositions.length, 0.54);
-              if (linear < startAt) return;
-
-              const locked = linear >= lockAt;
-              const glyph = locked
-                ? item.ch
-                : OPTICAL_GLYPHS[(tick * 7 + idx * 13) % OPTICAL_GLYPHS.length];
-
-              ctx.save();
-              ctx.fillStyle = locked ? WORDMARK_INK : 'rgba(218, 250, 156, 0.78)';
-              ctx.fillText(glyph, item.x, BASELINE_Y);
-              ctx.restore();
-            });
-
-            drawAccentRule(ctx, ruleProgress);
-            ctx.restore();
-          }
-        } else if (preset.id === 'dot-halftone') {
-          const dotsAlpha = linear < 1 ? clamp(1 - Math.max(0, eased - 0.58) / 0.42, 0, 1) : 0;
-          if (dotsAlpha > 0.01) {
-            ctx.save();
-            ctx.scale(dpr, dpr);
-            for (let i = 0; i < halftoneCells.length; i++) {
-              const cell = halftoneCells[i];
-              const local = clamp((eased - cell.threshold) / 0.32, 0, 1);
-              if (local <= 0) continue;
-              const r = 0.6 + easeSmoothOut(local) * 2.55;
-              ctx.globalAlpha = local * dotsAlpha;
-              ctx.fillStyle = cell.color;
-              ctx.beginPath();
-              ctx.arc(cell.x, cell.y, r, 0, Math.PI * 2);
-              ctx.fill();
             }
-            ctx.restore();
-          }
 
-          const sharpAlpha = clamp((eased - 0.46) / 0.54, 0, 1);
-          if (sharpAlpha > 0) {
-            ctx.save();
-            ctx.globalAlpha = sharpAlpha;
-            ctx.drawImage(sharpCanvas, 0, 0);
+            if (fillPhase > 0.01) {
+              ctx.save();
+              ctx.globalAlpha = fillPhase;
+              ctx.fillStyle = WORDMARK_INK;
+              ctx.fillText(WORDMARK_TEXT, LOGICAL_WIDTH / 2, BASELINE_Y);
+              ctx.restore();
+            }
+
+            drawAccentRule(ctx, ruleProgress);
             ctx.restore();
           }
         } else {
-          // slice-snap: crisp restrained horizontal slices (<= 16px) snapping smoothly into place
-          if (linear >= 0.92) {
-            ctx.drawImage(sharpCanvas, 0, 0);
-          } else {
-            const intensity = Math.pow(1 - linear, 1.8);
-            const slices = 6;
-            const sliceH = Math.ceil(canvas.height / slices);
-            for (let s = 0; s < slices; s++) {
-              const sy = s * sliceH;
-              const sh = Math.min(sliceH, canvas.height - sy);
-              const dir = s % 2 === 0 ? 1 : -1;
-              const spread = 0.55 + hashCell(s, 4.2) * 0.45;
-              const dx = Math.round(dir * spread * 16 * intensity * dpr);
-              ctx.save();
-              ctx.globalAlpha = clamp(0.45 + linear * 0.65, 0, 1);
-              ctx.drawImage(sharpCanvas, 0, sy, canvas.width, sh, dx, sy, canvas.width, sh);
-              ctx.restore();
-            }
+          // focus-pull: optical autofocus lock (scale 1.05 -> 1, blur 7px -> 0, contracting brackets)
+          const scale = 1 + (1 - eased) * 0.05;
+          const blurPx = (1 - eased) * 7;
+
+          ctx.save();
+          ctx.globalAlpha = clamp(0.25 + eased * 0.75, 0, 1);
+          if (blurPx > 0.15 && 'filter' in ctx) {
+            ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
           }
+          const cx = canvas.width / 2;
+          const cy = canvas.height / 2;
+          ctx.translate(cx, cy);
+          ctx.scale(scale, scale);
+          ctx.drawImage(sharpCanvas, -cx, -cy);
+          ctx.restore();
+
+          // Contracting optical autofocus brackets fading out cleanly as focus locks
+          const bracketPad = (1 - eased) * 14;
+          const bracketAlpha = linear < 0.96 ? clamp((1 - linear) * 1.9, 0, 0.8) : 0;
+          ctx.save();
+          ctx.scale(dpr, dpr);
+          drawFocusBrackets(ctx, bracketPad, bracketPad * 0.45, bracketAlpha);
+          ctx.restore();
         }
 
         if (linear < 1 || squares.length > 0) {
