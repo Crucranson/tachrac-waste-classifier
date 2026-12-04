@@ -1,19 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, CameraOff, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Aperture, Camera, CameraOff, RefreshCw } from 'lucide-react';
 import type { PredictionItem } from '../types/waste';
-import { predictFromElement, type LoadedModel } from '../services/tmModel';
+import {
+  createPredictionSmoother,
+  predictFromElement,
+  type LoadedModel,
+} from '../services/tmModel';
 
 interface CameraScannerProps {
   loadedModel: LoadedModel;
   onPredictions: (items: PredictionItem[], source: 'camera' | 'image') => void;
+  onScanComplete?: (items: PredictionItem[]) => void;
   onStreamStateChange?: (active: boolean) => void;
 }
 
-const PREDICT_INTERVAL_MS = 250;
+const PREDICT_INTERVAL_MS = 200;
 
 export function CameraScanner({
   loadedModel,
   onPredictions,
+  onScanComplete,
   onStreamStateChange,
 }: CameraScannerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -21,15 +27,24 @@ export function CameraScanner({
   const rafRef = useRef<number | null>(null);
   const lastTickRef = useRef<number>(0);
   const inFlightRef = useRef<boolean>(false);
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const smootherRef = useRef(createPredictionSmoother(0.35));
 
   const [isActive, setIsActive] = useState(false);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [isMirrored, setIsMirrored] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [predictError, setPredictError] = useState<string | null>(null);
+  const [captureFlash, setCaptureFlash] = useState(false);
 
   const stopCamera = useCallback(() => {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
+    }
+    if (flashTimerRef.current !== null) {
+      clearTimeout(flashTimerRef.current);
+      flashTimerRef.current = null;
     }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
@@ -39,6 +54,9 @@ export function CameraScanner({
       videoRef.current.srcObject = null;
     }
     inFlightRef.current = false;
+    smootherRef.current.reset();
+    setCaptureFlash(false);
+    setPredictError(null);
     setIsActive(false);
     onStreamStateChange?.(false);
   }, [onStreamStateChange]);
@@ -47,6 +65,8 @@ export function CameraScanner({
     async (mode: 'environment' | 'user') => {
       stopCamera();
       setCameraError(null);
+      setPredictError(null);
+      smootherRef.current.reset();
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setCameraError('Trình duyệt hiện tại không hỗ trợ truy cập camera. Hãy chuyển sang tab Tải ảnh.');
@@ -55,17 +75,26 @@ export function CameraScanner({
 
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: mode } },
+          video: {
+            facingMode: { ideal: mode },
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+          },
           audio: false,
         });
         streamRef.current = stream;
+
+        const actualFacing = stream.getVideoTracks()[0]?.getSettings?.().facingMode;
+        setIsMirrored(actualFacing === 'user' || (actualFacing === undefined && mode === 'user'));
+
+        setIsActive(true);
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           await videoRef.current.play();
         }
-        setIsActive(true);
         onStreamStateChange?.(true);
       } catch (err) {
+        stopCamera();
         const name = err instanceof Error ? err.name : '';
         if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
           setCameraError('Bạn chưa cấp quyền camera cho trang web. Hãy bật quyền camera hoặc dùng tab Tải ảnh.');
@@ -82,6 +111,7 @@ export function CameraScanner({
   useEffect(() => {
     if (!isActive) return;
 
+    smootherRef.current.reset();
     let cancelled = false;
     const tick = (now: number) => {
       if (cancelled) return;
@@ -89,14 +119,27 @@ export function CameraScanner({
       if (
         video &&
         video.readyState >= 2 &&
+        video.videoWidth > 0 &&
+        video.videoHeight > 0 &&
         !inFlightRef.current &&
         now - lastTickRef.current >= PREDICT_INTERVAL_MS
       ) {
         lastTickRef.current = now;
         inFlightRef.current = true;
-        void predictFromElement(loadedModel, video)
+        void predictFromElement(loadedModel, video, { flipped: isMirrored })
           .then((items) => {
-            if (!cancelled) onPredictions(items, 'camera');
+            if (cancelled) return;
+            setPredictError(null);
+            const smoothed = smootherRef.current.update(items);
+            onPredictions(smoothed, 'camera');
+          })
+          .catch((err) => {
+            console.error('[TachRac] Webcam prediction error:', err);
+            if (!cancelled) {
+              setPredictError(
+                'Không thể phân tích khung hình webcam. Hãy kiểm tra WebGL hoặc thử tải lại trang.'
+              );
+            }
           })
           .finally(() => {
             inFlightRef.current = false;
@@ -113,7 +156,7 @@ export function CameraScanner({
         rafRef.current = null;
       }
     };
-  }, [isActive, loadedModel, onPredictions]);
+  }, [isActive, isMirrored, loadedModel, onPredictions]);
 
   useEffect(() => stopCamera, [stopCamera]);
 
@@ -125,6 +168,40 @@ export function CameraScanner({
     }
   };
 
+  const handleCaptureFrame = async () => {
+    const video = videoRef.current;
+    if (!video || video.readyState < 2 || video.videoWidth <= 0 || video.videoHeight <= 0) {
+      return;
+    }
+    if (inFlightRef.current) return;
+
+    if (flashTimerRef.current !== null) {
+      clearTimeout(flashTimerRef.current);
+    }
+    setCaptureFlash(true);
+    flashTimerRef.current = setTimeout(() => {
+      setCaptureFlash(false);
+      flashTimerRef.current = null;
+    }, 280);
+
+    inFlightRef.current = true;
+    try {
+      const items = await predictFromElement(loadedModel, video, { flipped: isMirrored });
+      setPredictError(null);
+      smootherRef.current.reset();
+      smootherRef.current.update(items);
+      onPredictions(items, 'camera');
+      onScanComplete?.(items);
+    } catch (err) {
+      console.error('[TachRac] Webcam capture prediction error:', err);
+      setPredictError(
+        'Không thể phân tích khung hình webcam. Hãy kiểm tra WebGL hoặc thử tải lại trang.'
+      );
+    } finally {
+      inFlightRef.current = false;
+    }
+  };
+
   return (
     <div className="stack-3">
       <div className={`tr-video-wrap ${isActive ? 'is-scanning' : ''}`}>
@@ -132,17 +209,21 @@ export function CameraScanner({
           ref={videoRef}
           muted
           playsInline
-          style={{ display: isActive ? 'block' : 'none' }}
+          className={isMirrored ? 'is-mirrored' : undefined}
         />
         {isActive ? (
           <>
-            <div className="tr-scan-reticle" aria-hidden="true">
+            <div
+              className={`tr-scan-reticle ${captureFlash ? 'is-flash' : ''}`}
+              aria-hidden="true"
+            >
               <div className="tr-scan-beam" />
             </div>
             <span className="tr-scan-badge">
               <span className="tr-live-dot" aria-hidden="true" />
               Đang quét trực tiếp
             </span>
+            <span className="tr-scan-hint">Đặt 1 món rác vào khung vuông</span>
           </>
         ) : (
           <div className="tr-empty-box">
@@ -152,9 +233,22 @@ export function CameraScanner({
         )}
       </div>
 
+      {isActive && loadedModel.kind === 'demo' ? (
+        <div className="tr-warn" role="status">
+          <AlertTriangle size={16} className="tr-inline-icon" aria-hidden="true" />
+          Đang chạy chế độ Demo dự phòng — kết quả webcam hiện chưa phải từ AI thật.
+        </div>
+      ) : null}
+
       {cameraError ? (
         <div className="tr-error" role="alert">
           {cameraError}
+        </div>
+      ) : null}
+
+      {predictError ? (
+        <div className="tr-error" role="alert">
+          {predictError}
         </div>
       ) : null}
 
@@ -169,10 +263,20 @@ export function CameraScanner({
             Bật webcam
           </button>
         ) : (
-          <button type="button" className="btn btn--secondary" onClick={stopCamera}>
-            <CameraOff size={16} aria-hidden="true" />
-            Tắt webcam
-          </button>
+          <>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => void handleCaptureFrame()}
+            >
+              <Aperture size={16} aria-hidden="true" />
+              Chụp &amp; lưu
+            </button>
+            <button type="button" className="btn btn--secondary" onClick={stopCamera}>
+              <CameraOff size={16} aria-hidden="true" />
+              Tắt webcam
+            </button>
+          </>
         )}
 
         <button

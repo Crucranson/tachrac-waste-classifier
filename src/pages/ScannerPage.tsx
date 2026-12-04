@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, Image as ImageIcon, ArrowLeft } from 'lucide-react';
 import type { PredictionItem, ScanRecord } from '../types/waste';
 import { resolveWasteGuide } from '../data/wasteGuides';
@@ -27,6 +27,8 @@ import { initTasteKit } from '../lib/initTasteKit';
 
 export default function ScannerPage() {
   const [loadedModel, setLoadedModel] = useState<LoadedModel>(() => createDemoModel());
+  const loadedModelRef = useRef<LoadedModel>(loadedModel);
+  loadedModelRef.current = loadedModel;
   const [modelLoading, setModelLoading] = useState(true);
 
   const [scanTab, setScanTab] = useState<'camera' | 'image'>('image');
@@ -50,6 +52,7 @@ export default function ScannerPage() {
     void loadBuiltinModel()
       .then((model) => {
         if (!cancelled) {
+          loadedModelRef.current = model;
           setLoadedModel(model);
         } else {
           disposeModel(model);
@@ -68,9 +71,9 @@ export default function ScannerPage() {
 
   useEffect(() => {
     return () => {
-      disposeModel(loadedModel);
+      disposeModel(loadedModelRef.current);
     };
-  }, [loadedModel]);
+  }, []);
 
   const handlePredictions = useCallback(
     (items: PredictionItem[], source: 'camera' | 'image') => {
@@ -190,7 +193,11 @@ export default function ScannerPage() {
                   </div>
 
                   {scanTab === 'camera' ? (
-                    <CameraScanner loadedModel={loadedModel} onPredictions={handlePredictions} />
+                    <CameraScanner
+                      loadedModel={loadedModel}
+                      onPredictions={handlePredictions}
+                      onScanComplete={(items) => savePredictionRecord(items, 'camera')}
+                    />
                   ) : (
                     <ImageUploader
                       loadedModel={loadedModel}

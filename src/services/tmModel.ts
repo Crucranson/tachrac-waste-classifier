@@ -3,7 +3,48 @@ import type { PredictionItem } from '../types/waste';
 
 export type LoadedModel =
   | { kind: 'tm'; model: CustomMobileNet; labels: string[] }
-  | { kind: 'demo'; labels: string[] };
+  | { kind: 'demo'; labels: string[]; reason?: string };
+
+interface TmImageModule {
+  load: (modelUrl: string, metadataUrl: string) => Promise<CustomMobileNet>;
+  loadFromFiles: (model: File, weights: File, metadata: File) => Promise<CustomMobileNet>;
+}
+
+export function resolveTmImageModule(mod: unknown): TmImageModule {
+  const candidate = mod as Record<string, unknown> | null | undefined;
+  if (candidate && typeof candidate.load === 'function') {
+    return candidate as unknown as TmImageModule;
+  }
+  const nested = candidate?.default as Record<string, unknown> | null | undefined;
+  if (nested && typeof nested.load === 'function') {
+    return nested as unknown as TmImageModule;
+  }
+  throw new Error('Không tìm thấy hàm load() trong @teachablemachine/image.');
+}
+
+async function ensureTfBackend(): Promise<void> {
+  const tfMod = (await import('@tensorflow/tfjs')) as unknown as {
+    ready?: () => Promise<void>;
+    setBackend?: (name: string) => Promise<boolean>;
+    default?: {
+      ready?: () => Promise<void>;
+      setBackend?: (name: string) => Promise<boolean>;
+    };
+  };
+  const tf = tfMod.default ?? tfMod;
+  try {
+    if (typeof tf.ready === 'function') {
+      await tf.ready();
+    }
+  } catch {
+    if (typeof tf.setBackend === 'function') {
+      await tf.setBackend('cpu');
+      if (typeof tf.ready === 'function') {
+        await tf.ready();
+      }
+    }
+  }
+}
 
 const BUILTIN_LABELS = [
   'Nhựa tái chế',
@@ -88,8 +129,8 @@ export function validateModelFiles(files: File[]): {
 export async function loadModelFromUrl(rawInput: string): Promise<LoadedModel> {
   const { modelUrl, metadataUrl } = normalizeModelUrl(rawInput);
   try {
-    await import('@tensorflow/tfjs');
-    const tmImage = await import('@teachablemachine/image');
+    await ensureTfBackend();
+    const tmImage = resolveTmImageModule(await import('@teachablemachine/image'));
     const model = await tmImage.load(modelUrl, metadataUrl);
     return {
       kind: 'tm',
@@ -107,8 +148,8 @@ export async function loadModelFromUrl(rawInput: string): Promise<LoadedModel> {
 export async function loadModelFromFiles(files: File[]): Promise<LoadedModel> {
   const { modelFile, weightsFile, metadataFile } = validateModelFiles(files);
   try {
-    await import('@tensorflow/tfjs');
-    const tmImage = await import('@teachablemachine/image');
+    await ensureTfBackend();
+    const tmImage = resolveTmImageModule(await import('@teachablemachine/image'));
     const model = await tmImage.loadFromFiles(modelFile, weightsFile, metadataFile);
     return {
       kind: 'tm',
@@ -121,10 +162,11 @@ export async function loadModelFromFiles(files: File[]): Promise<LoadedModel> {
   }
 }
 
-export function createDemoModel(): LoadedModel {
+export function createDemoModel(reason?: string): LoadedModel {
   return {
     kind: 'demo',
     labels: [...BUILTIN_LABELS],
+    ...(reason ? { reason } : {}),
   };
 }
 
@@ -135,32 +177,39 @@ export async function loadBuiltinModel(): Promise<LoadedModel> {
   if (envUrl) {
     try {
       return await loadModelFromUrl(envUrl);
-    } catch {
-      return createDemoModel();
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      console.error('[TachRac] Failed to load model from VITE_TM_MODEL_URL:', err);
+      return createDemoModel(detail);
     }
   }
 
   try {
     const res = await fetch('model/metadata.json', { cache: 'no-cache' });
     const contentType = res.headers.get('content-type')?.toLowerCase() ?? '';
-    if (res.ok && contentType.includes('json')) {
-      const metadata = (await res.json()) as { labels?: unknown };
-      if (Array.isArray(metadata?.labels) && metadata.labels.length > 0) {
-        await import('@tensorflow/tfjs');
-        const tmImage = await import('@teachablemachine/image');
-        const model = await tmImage.load('model/model.json', 'model/metadata.json');
-        return {
-          kind: 'tm',
-          model,
-          labels: model.getClassLabels(),
-        };
-      }
+    if (!res.ok) {
+      throw new Error(`Không tìm thấy model/metadata.json (HTTP ${res.status}).`);
     }
-  } catch {
-    // Fallback cleanly to built-in model weights when no external bundle is present
+    if (contentType.includes('html')) {
+      throw new Error('Đường dẫn model/metadata.json trả về HTML thay vì JSON.');
+    }
+    const metadata = (await res.json()) as { labels?: unknown };
+    if (!Array.isArray(metadata?.labels) || metadata.labels.length === 0) {
+      throw new Error('model/metadata.json không chứa danh sách nhãn hợp lệ.');
+    }
+    await ensureTfBackend();
+    const tmImage = resolveTmImageModule(await import('@teachablemachine/image'));
+    const model = await tmImage.load('model/model.json', 'model/metadata.json');
+    return {
+      kind: 'tm',
+      model,
+      labels: model.getClassLabels(),
+    };
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error('[TachRac] Failed to load built-in model:', err);
+    return createDemoModel(detail);
   }
-
-  return createDemoModel();
 }
 
 function computeDemoSeed(
@@ -192,7 +241,8 @@ function computeDemoSeed(
 
 export async function predictFromElement(
   loaded: LoadedModel,
-  element: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement
+  element: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement,
+  options?: { flipped?: boolean }
 ): Promise<PredictionItem[]> {
   if (loaded.kind === 'demo') {
     const src = (
@@ -226,7 +276,7 @@ export async function predictFromElement(
       .sort((a, b) => b.probability - a.probability);
   }
 
-  const predictions = await loaded.model.predict(element);
+  const predictions = await loaded.model.predict(element, options?.flipped ?? false);
   return [...predictions]
     .map((item) => ({
       className: item.className,
@@ -235,10 +285,70 @@ export async function predictFromElement(
     .sort((a, b) => b.probability - a.probability);
 }
 
+export interface PredictionSmoother {
+  update: (items: PredictionItem[]) => PredictionItem[];
+  reset: () => void;
+}
+
+export function createPredictionSmoother(alpha = 0.35): PredictionSmoother {
+  const clampedAlpha = Math.max(0.05, Math.min(1, alpha));
+  const emaByClass = new Map<string, number>();
+  let initialized = false;
+
+  return {
+    update(items: PredictionItem[]): PredictionItem[] {
+      if (items.length === 0) return [];
+
+      if (!initialized) {
+        initialized = true;
+        for (const item of items) {
+          emaByClass.set(item.className, item.probability);
+        }
+        return [...items].sort((a, b) => b.probability - a.probability);
+      }
+
+      const nextScores = new Map<string, number>();
+      let total = 0;
+
+      for (const item of items) {
+        const prev = emaByClass.get(item.className) ?? item.probability;
+        const blended = clampedAlpha * item.probability + (1 - clampedAlpha) * prev;
+        const safe = Math.max(0, blended);
+        nextScores.set(item.className, safe);
+        total += safe;
+      }
+
+      emaByClass.clear();
+      const normalized = items.map((item) => {
+        const raw = nextScores.get(item.className) ?? 0;
+        const prob = total > 0 ? raw / total : item.probability;
+        emaByClass.set(item.className, prob);
+        return {
+          className: item.className,
+          probability: Number(prob.toFixed(4)),
+        };
+      });
+
+      return normalized.sort((a, b) => b.probability - a.probability);
+    },
+    reset(): void {
+      emaByClass.clear();
+      initialized = false;
+    },
+  };
+}
+
 export function disposeModel(loaded: LoadedModel | null): void {
   if (!loaded || loaded.kind !== 'tm') return;
   try {
-    loaded.model.dispose();
+    const internal = loaded.model as unknown as {
+      model?: { dispose?: () => void };
+      truncatedModel?: { dispose?: () => void };
+    };
+    internal.model?.dispose?.();
+    if (internal.truncatedModel) {
+      loaded.model.dispose();
+    }
   } catch {
     // Ignore disposal errors when WebGL context is already released
   }

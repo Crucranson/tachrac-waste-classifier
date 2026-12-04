@@ -1111,10 +1111,20 @@ main > section#ai-mistakes.tr-mistakes-heading-only {
   border-color: color-mix(in oklab, var(--accent) 55%, transparent);
 }
 .tr-video-wrap video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  opacity: 0;
+  pointer-events: none;
+}
+.tr-video-wrap.is-scanning video {
+  opacity: 1;
+}
+.tr-video-wrap video.is-mirrored {
+  transform: scaleX(-1);
 }
 .tr-video-wrap img.tr-preview-img {
   position: absolute;
@@ -1139,11 +1149,22 @@ main > section#ai-mistakes.tr-mistakes-heading-only {
 }
 .tr-scan-reticle {
   position: absolute;
-  inset: 14px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  height: calc(100% - 28px);
+  aspect-ratio: 1 / 1;
+  max-width: calc(100% - 28px);
   pointer-events: none;
   border-radius: var(--r-sm);
-  border: 1px dashed color-mix(in oklab, var(--accent) 45%, transparent);
+  border: 1.5px dashed color-mix(in oklab, var(--accent) 65%, transparent);
+  box-shadow: 0 0 0 9999px rgb(8 9 8 / 0.34);
   overflow: hidden;
+  transition: border-color 180ms var(--tr-ease-out);
+}
+.tr-scan-reticle.is-flash {
+  border-color: #ffffff;
+  border-style: solid;
 }
 .tr-scan-beam {
   position: absolute;
@@ -1175,6 +1196,20 @@ main > section#ai-mistakes.tr-mistakes-heading-only {
   border: 1px solid color-mix(in oklab, var(--accent) 40%, transparent);
   color: #ffffff;
   font: 500 12px/1 var(--font-mono);
+  pointer-events: none;
+}
+.tr-scan-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(15 15 15 / 0.82);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  color: #ffffff;
+  font: 500 11.5px/1.1 var(--font-text);
+  white-space: nowrap;
   pointer-events: none;
 }
 .tr-empty-box {
@@ -1689,6 +1724,9 @@ main > section.tr-guide-hero {
 .tr-status-dot.is-loading {
   opacity: 0.65;
   animation: trLivePulse 1.2s ease-in-out infinite;
+}
+.tr-status-dot.is-warn {
+  background: #f59e0b;
 }
 .tr-sample-strip {
   display: grid;

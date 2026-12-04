@@ -1,16 +1,16 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
 import { ImageUp } from 'lucide-react';
 import type { PredictionItem } from '../types/waste';
 import { predictFromElement, type LoadedModel } from '../services/tmModel';
 
 const SAMPLE_IMAGES = [
-  { label: 'Chai nhựa', src: 'demo/pet-bottle.svg' },
-  { label: 'Bìa carton', src: 'demo/cardboard-box.svg' },
-  { label: 'Lọ thủy tinh', src: 'demo/glass-jar.svg' },
-  { label: 'Vỏ lon', src: 'demo/aluminum-can.svg' },
-  { label: 'Hữu cơ', src: 'demo/organic-fruit.svg' },
-  { label: 'Pin', src: 'demo/used-battery.svg' },
-  { label: 'Nền / Vật lạ', src: 'demo/background-object.svg' },
+  { label: 'Chai nhựa', src: 'demo/pet-bottle.jpg' },
+  { label: 'Bìa carton', src: 'demo/cardboard-box.jpg' },
+  { label: 'Lọ thủy tinh', src: 'demo/glass-jar.jpg' },
+  { label: 'Vỏ lon', src: 'demo/aluminum-can.jpg' },
+  { label: 'Hữu cơ', src: 'demo/organic-fruit.jpg' },
+  { label: 'Pin', src: 'demo/used-battery.jpg' },
+  { label: 'Nền / Vật lạ', src: 'demo/background-object.jpg' },
 ] as const;
 
 interface ImageUploaderProps {
@@ -25,6 +25,7 @@ export function ImageUploader({
   onScanComplete,
 }: ImageUploaderProps) {
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const prevModelRef = useRef<LoadedModel>(loadedModel);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -59,13 +60,33 @@ export function ImageUploader({
     });
   };
 
-  const runPredictOnImage = async () => {
+  const runPredictOnImage = useCallback(async () => {
     const img = imgRef.current;
     if (!img) return;
-    const items = await predictFromElement(loadedModel, img);
-    onPredictions(items, 'image');
-    onScanComplete?.(items);
-  };
+    try {
+      const items = await predictFromElement(loadedModel, img);
+      setFileError(null);
+      onPredictions(items, 'image');
+      onScanComplete?.(items);
+    } catch (err) {
+      console.error('[TachRac] Image prediction error:', err);
+      setFileError('Không thể phân tích ảnh này. Vui lòng thử ảnh khác hoặc tải lại trang.');
+    }
+  }, [loadedModel, onPredictions, onScanComplete]);
+
+  useEffect(() => {
+    const prevModel = prevModelRef.current;
+    prevModelRef.current = loadedModel;
+    if (
+      prevModel !== loadedModel &&
+      loadedModel.kind === 'tm' &&
+      previewUrl &&
+      imgRef.current?.complete &&
+      imgRef.current.naturalWidth > 0
+    ) {
+      void runPredictOnImage();
+    }
+  }, [loadedModel, previewUrl, runPredictOnImage]);
 
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();

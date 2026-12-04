@@ -4,6 +4,8 @@ import {
   validateModelFiles,
   createDemoModel,
   predictFromElement,
+  resolveTmImageModule,
+  createPredictionSmoother,
 } from './tmModel';
 
 describe('normalizeModelUrl', () => {
@@ -80,5 +82,58 @@ describe('createDemoModel and predictFromElement', () => {
       const total = preds.reduce((acc, row) => acc + row.probability, 0);
       expect(total).toBeCloseTo(1, 2);
     }
+  });
+});
+
+describe('resolveTmImageModule', () => {
+  it('supports direct ESM named exports', () => {
+    const load = () => Promise.resolve();
+    const loadFromFiles = () => Promise.resolve();
+    const resolved = resolveTmImageModule({ load, loadFromFiles });
+    expect(resolved.load).toBe(load);
+    expect(resolved.loadFromFiles).toBe(loadFromFiles);
+  });
+
+  it('unwraps default-exported CJS module from Vite dev pre-bundle', () => {
+    const load = () => Promise.resolve();
+    const loadFromFiles = () => Promise.resolve();
+    const resolved = resolveTmImageModule({ default: { load, loadFromFiles } });
+    expect(resolved.load).toBe(load);
+    expect(resolved.loadFromFiles).toBe(loadFromFiles);
+  });
+
+  it('throws when neither direct nor default export has load()', () => {
+    expect(() => resolveTmImageModule({})).toThrow();
+    expect(() => resolveTmImageModule(null)).toThrow();
+  });
+});
+
+describe('createPredictionSmoother', () => {
+  it('returns first frame as-is sorted descending, then blends via EMA summing to 1', () => {
+    const smoother = createPredictionSmoother(0.4);
+    const first = smoother.update([
+      { className: 'Giấy & Carton', probability: 0.2 },
+      { className: 'Nhựa tái chế', probability: 0.8 },
+    ]);
+    expect(first[0].className).toBe('Nhựa tái chế');
+    expect(first[0].probability).toBe(0.8);
+
+    const second = smoother.update([
+      { className: 'Nhựa tái chế', probability: 0.1 },
+      { className: 'Giấy & Carton', probability: 0.9 },
+    ]);
+    expect(second[0].className).toBe('Nhựa tái chế');
+    expect(second[0].probability).toBeCloseTo(0.52, 2);
+    expect(second[1].probability).toBeCloseTo(0.48, 2);
+    const sum = second.reduce((acc, item) => acc + item.probability, 0);
+    expect(sum).toBeCloseTo(1, 3);
+
+    smoother.reset();
+    const afterReset = smoother.update([
+      { className: 'Giấy & Carton', probability: 0.95 },
+      { className: 'Nhựa tái chế', probability: 0.05 },
+    ]);
+    expect(afterReset[0].className).toBe('Giấy & Carton');
+    expect(afterReset[0].probability).toBe(0.95);
   });
 });

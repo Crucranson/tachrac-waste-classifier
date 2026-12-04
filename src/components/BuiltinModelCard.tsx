@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-react';
 import { resolveWasteGuide } from '../data/wasteGuides';
 import type { LoadedModel } from '../services/tmModel';
 
@@ -7,6 +8,13 @@ interface BuiltinModelCardProps {
 }
 
 export function BuiltinModelCard({ loadedModel, loading }: BuiltinModelCardProps) {
+  const isDemo = !loading && loadedModel.kind === 'demo';
+  const statusText = loading
+    ? 'Đang khởi tạo AI...'
+    : isDemo
+      ? 'Chế độ Demo (dự phòng)'
+      : `AI sẵn sàng · ${loadedModel.labels.length} nhóm`;
+
   return (
     <div
       className="tr-control-block tr-surface-card"
@@ -18,16 +26,26 @@ export function BuiltinModelCard({ loadedModel, loading }: BuiltinModelCardProps
         <h2 className="tr-block-title">Mô hình AI tích hợp sẵn</h2>
         <span className="tr-label-chip">
           <span
-            className={`tr-bin-dot tr-status-dot ${loading ? 'is-loading' : ''}`}
+            className={`tr-bin-dot tr-status-dot ${loading ? 'is-loading' : isDemo ? 'is-warn' : ''}`}
             aria-hidden="true"
           />
-          {loading ? 'Đang khởi tạo AI...' : `Sẵn sàng · ${loadedModel.labels.length} nhóm`}
+          {statusText}
         </span>
       </div>
 
       <p className="t-small muted">
         Mô hình phân loại 7 nhóm (6 loại rác và Nền / Vật lạ) do nhóm huấn luyện và tích hợp sẵn trên web — mở trang là quét ngay.
       </p>
+
+      {isDemo ? (
+        <div className="tr-warn" role="status">
+          <AlertTriangle size={16} className="tr-inline-icon" aria-hidden="true" />
+          <span>
+            Không thể khởi tạo mô hình AI thật nên hệ thống đang chạy chế độ Demo dự phòng — webcam sẽ không nhận diện đúng vật thể.
+            {loadedModel.reason ? ` (${loadedModel.reason})` : ''}
+          </span>
+        </div>
+      ) : null}
 
       <div className="tr-labels-row" aria-label="Danh sách nhóm rác được nhận diện">
         {loadedModel.labels.map((label) => {
