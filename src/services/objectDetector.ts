@@ -24,6 +24,8 @@ export interface DisplayRect {
   height: number;
 }
 
+export type BottleMaterialCue = 'dark-glass' | 'pet-plastic' | 'neutral';
+
 const COCO_LABELS_VI: Record<string, string> = {
   bottle: 'Chai',
   cup: 'Ly / Cốc',
@@ -104,7 +106,6 @@ const IGNORED_COCO_CLASSES = new Set<string>([
   'skateboard',
   'surfboard',
   'tennis racket',
-  'bed',
 ]);
 
 const COCO_WASTE_PRIORS: Record<string, Partial<Record<WasteCategoryId, number>>> = {
@@ -118,7 +119,7 @@ const COCO_WASTE_PRIORS: Record<string, Partial<Record<WasteCategoryId, number>>
   pizza: { organic: 0.94, other: 0.06 },
   donut: { organic: 0.94, other: 0.06 },
   cake: { organic: 0.94, other: 0.06 },
-  bottle: { plastic: 0.6, glass: 0.32, metal: 0.08 },
+  bottle: { plastic: 0.8, glass: 0.16, metal: 0.04 },
   cup: { plastic: 0.54, paper: 0.28, glass: 0.18 },
   'wine glass': { glass: 0.9, plastic: 0.1 },
   vase: { glass: 0.8, plastic: 0.2 },
@@ -200,7 +201,9 @@ export function selectPrimaryDetection(
 
   for (const det of detections) {
     const cls = det.class.toLowerCase().trim();
-    if (IGNORED_COCO_CLASSES.has(cls) || det.score < 0.28) {
+    const hasPrior = Boolean(COCO_WASTE_PRIORS[cls]);
+    const minScore = hasPrior ? 0.22 : 0.3;
+    if (IGNORED_COCO_CLASSES.has(cls) || det.score < minScore) {
       continue;
     }
 
@@ -208,7 +211,9 @@ export function selectPrimaryDetection(
     if (w <= 0 || h <= 0) continue;
 
     const areaRatio = (w * h) / frameArea;
-    if (areaRatio < 0.012 || areaRatio > 0.88) {
+    const minArea = hasPrior ? 0.01 : 0.015;
+    const maxArea = hasPrior ? 0.98 : 0.88;
+    if (areaRatio < minArea || areaRatio > maxArea) {
       continue;
     }
 
@@ -216,7 +221,7 @@ export function selectPrimaryDetection(
     const boxCenterY = y + h / 2;
     const distFromCenter = Math.hypot(boxCenterX - centerX, boxCenterY - centerY);
     const centerProximity = Math.max(0, 1 - distFromCenter / maxHalfDiag);
-    const priorBonus = COCO_WASTE_PRIORS[cls] ? 0.15 : 0;
+    const priorBonus = hasPrior ? 0.15 : 0;
 
     const rank = det.score * (0.6 + 0.4 * centerProximity) + priorBonus;
     if (rank > bestRank) {
@@ -249,22 +254,86 @@ export function expandSquareCropRect(
   return [clampedX, clampedY, side, side];
 }
 
+let cueCanvas: HTMLCanvasElement | null = null;
+
+export function analyzeBottleMaterialCue(
+  element: HTMLVideoElement | HTMLImageElement | HTMLCanvasElement,
+  cropRect: [number, number, number, number]
+): BottleMaterialCue {
+  if (typeof document === 'undefined') {
+    return 'neutral';
+  }
+  try {
+    if (!cueCanvas) {
+      cueCanvas = document.createElement('canvas');
+    }
+    const size = 32;
+    cueCanvas.width = size;
+    cueCanvas.height = size;
+    const ctx = cueCanvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return 'neutral';
+
+    const [sx, sy, sw, sh] = cropRect;
+    ctx.clearRect(0, 0, size, size);
+    ctx.drawImage(element, sx, sy, Math.max(1, sw), Math.max(1, sh), 0, 0, size, size);
+    const { data } = ctx.getImageData(0, 0, size, size);
+
+    const totalPixels = size * size;
+    let darkGlassCount = 0;
+    let brightPetCount = 0;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+      const isDarkGreen = g > r * 1.15 && g > b * 1.15 && lum < 155;
+      const isDarkAmber = r > 55 && r > g * 1.3 && g > b * 1.4 && lum < 145;
+      if (isDarkGreen || isDarkAmber) {
+        darkGlassCount += 1;
+      }
+
+      const isBrightBlue = b > r * 1.35 && b > g * 1.12 && b > 95;
+      const isVividRed = r > g * 1.45 && r > b * 1.45 && r > 115;
+      if (isBrightBlue || isVividRed) {
+        brightPetCount += 1;
+      }
+    }
+
+    const darkGlassRatio = darkGlassCount / totalPixels;
+    const brightPetRatio = brightPetCount / totalPixels;
+
+    if (brightPetRatio >= 0.035 && darkGlassRatio < 0.15) {
+      return 'pet-plastic';
+    }
+    if (darkGlassRatio >= 0.16) {
+      return 'dark-glass';
+    }
+    return 'neutral';
+  } catch {
+    return 'neutral';
+  }
+}
+
 export function fuseDetectionsWithClassifier(
   primary: DetectedObject | null,
-  tmPredictions: PredictionItem[]
+  tmPredictions: PredictionItem[],
+  options?: { bottleMaterialCue?: BottleMaterialCue }
 ): PredictionItem[] {
   if (!primary || tmPredictions.length === 0) {
     return tmPredictions;
   }
 
+  const cls = primary.class.toLowerCase().trim();
   const categories = tmPredictions.map((item) => ({
     item,
     categoryId: resolveWasteGuide(item.className).categoryId,
   }));
 
-  const priorSpec = COCO_WASTE_PRIORS[primary.class.toLowerCase().trim()];
+  const basePriorSpec = COCO_WASTE_PRIORS[cls];
 
-  if (!priorSpec) {
+  if (!basePriorSpec) {
     const adjusted = categories.map(({ item, categoryId }) => ({
       className: item.className,
       raw: categoryId === 'other' ? item.probability * 0.35 : item.probability,
@@ -280,27 +349,11 @@ export function fuseDetectionsWithClassifier(
   }
 
   let bgProb = 0;
-  let bestNonBgCategory: WasteCategoryId | null = null;
-  let bestNonBgShare = 0;
-
-  const nonBgSums = new Map<WasteCategoryId, number>();
+  const rawCatSums = new Map<WasteCategoryId, number>();
   for (const { item, categoryId } of categories) {
+    rawCatSums.set(categoryId, (rawCatSums.get(categoryId) ?? 0) + item.probability);
     if (categoryId === 'other') {
       bgProb += item.probability;
-    } else {
-      const next = (nonBgSums.get(categoryId) ?? 0) + item.probability;
-      nonBgSums.set(categoryId, next);
-    }
-  }
-
-  const nonBgTotal = Math.max(0, 1 - bgProb);
-  if (nonBgTotal > 0) {
-    for (const [cat, share] of nonBgSums.entries()) {
-      const normShare = share / nonBgTotal;
-      if (normShare > bestNonBgShare) {
-        bestNonBgShare = normShare;
-        bestNonBgCategory = cat;
-      }
     }
   }
 
@@ -309,15 +362,27 @@ export function fuseDetectionsWithClassifier(
   );
   const tmSuppressedSum = tmSuppressed.reduce((acc, val) => acc + val, 0);
 
+  let priorSpec = basePriorSpec;
   let priorWeight = 0.48 + 0.22 * Math.min(1, primary.score);
-  if (bgProb > 0.55) {
+
+  if (cls === 'bottle') {
+    const rawGlassProb = rawCatSums.get('glass') ?? 0;
+    const rawMetalProb = rawCatSums.get('metal') ?? 0;
+    const cue = options?.bottleMaterialCue ?? 'neutral';
+    const isStrongGlassBottle =
+      (rawGlassProb >= 0.94 && cue !== 'pet-plastic') ||
+      (cue === 'dark-glass' && rawGlassProb >= 0.65);
+
+    if (isStrongGlassBottle) {
+      priorSpec = { glass: 0.72, plastic: 0.24, metal: 0.04 };
+      priorWeight = 0.38;
+    } else if (rawMetalProb >= 0.85) {
+      priorWeight = 0.35;
+    } else {
+      priorWeight = cue === 'pet-plastic' ? 0.84 : 0.78;
+    }
+  } else if (bgProb > 0.55) {
     priorWeight = Math.max(priorWeight, 0.78);
-  } else if (
-    primary.class.toLowerCase().trim() === 'bottle' &&
-    (bestNonBgCategory === 'glass' || bestNonBgCategory === 'metal') &&
-    bestNonBgShare >= 0.75
-  ) {
-    priorWeight = Math.min(priorWeight, 0.35);
   }
 
   const categoryCounts = new Map<WasteCategoryId, number>();

@@ -233,6 +233,7 @@ export default function ScannerPage() {
                   ) : (
                     <ImageUploader
                       loadedModel={loadedModel}
+                      objectDetector={objectDetector}
                       onPredictions={handlePredictions}
                       onScanComplete={(items) => savePredictionRecord(items, 'image')}
                     />

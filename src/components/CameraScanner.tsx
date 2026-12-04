@@ -7,6 +7,7 @@ import {
   type LoadedModel,
 } from '../services/tmModel';
 import {
+  analyzeBottleMaterialCue,
   expandSquareCropRect,
   fuseDetectionsWithClassifier,
   getCocoLabelVi,
@@ -27,6 +28,29 @@ interface CameraScannerProps {
 
 const DESKTOP_PREDICT_INTERVAL_MS = 240;
 const MOBILE_PREDICT_INTERVAL_MS = 320;
+const DETECTION_HOLD_MS = 650;
+
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number
+): void {
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + width - r, y);
+  ctx.arcTo(x + width, y, x + width, y + r, r);
+  ctx.lineTo(x + width, y + height - r);
+  ctx.arcTo(x + width, y + height, x + width - r, y + height, r);
+  ctx.lineTo(x + r, y + height);
+  ctx.arcTo(x, y + height, x, y + height - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
 
 export function CameraScanner({
   loadedModel,
@@ -44,6 +68,7 @@ export function CameraScanner({
   const inFlightRef = useRef<boolean>(false);
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const smootherRef = useRef(createPredictionSmoother(0.35));
+  const lastDetectionRef = useRef<{ detection: DetectedObject; timestamp: number } | null>(null);
 
   const [isActive, setIsActive] = useState(false);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
@@ -103,8 +128,7 @@ export function CameraScanner({
       const radius = 10;
       ctx.strokeStyle = '#dafa9c';
       ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, radius);
+      drawRoundedRect(ctx, x, y, w, h, radius);
       ctx.stroke();
 
       ctx.fillStyle = 'rgba(218, 250, 156, 0.08)';
@@ -124,8 +148,7 @@ export function CameraScanner({
       const pillY = y >= pillH + 10 ? y - pillH - 6 : y + 6;
 
       ctx.fillStyle = 'rgba(15, 15, 15, 0.88)';
-      ctx.beginPath();
-      ctx.roundRect(pillX, pillY, pillW, pillH, 999);
+      drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 11);
       ctx.fill();
 
       ctx.strokeStyle = 'rgba(218, 250, 156, 0.55)';
@@ -144,8 +167,20 @@ export function CameraScanner({
   const analyzeVideoFrame = useCallback(
     async (video: HTMLVideoElement): Promise<{ items: PredictionItem[]; summary: string | null }> => {
       if (objectDetector && loadedModel.kind === 'tm') {
-        const detections = await objectDetector.detect(video, 6, 0.28);
-        const primary = selectPrimaryDetection(detections, video.videoWidth, video.videoHeight);
+        const detections = await objectDetector.detect(video, 6, 0.22);
+        const now = performance.now();
+        let primary = selectPrimaryDetection(detections, video.videoWidth, video.videoHeight);
+
+        if (primary) {
+          lastDetectionRef.current = { detection: primary, timestamp: now };
+        } else if (
+          lastDetectionRef.current &&
+          now - lastDetectionRef.current.timestamp <= DETECTION_HOLD_MS
+        ) {
+          primary = lastDetectionRef.current.detection;
+        } else {
+          lastDetectionRef.current = null;
+        }
 
         if (primary) {
           const cropRect = expandSquareCropRect(
@@ -154,7 +189,11 @@ export function CameraScanner({
             video.videoHeight
           );
           const rawItems = await predictFromElement(loadedModel, video, { cropRect });
-          const items = fuseDetectionsWithClassifier(primary, rawItems);
+          const bottleMaterialCue =
+            primary.class.toLowerCase().trim() === 'bottle'
+              ? analyzeBottleMaterialCue(video, cropRect)
+              : undefined;
+          const items = fuseDetectionsWithClassifier(primary, rawItems, { bottleMaterialCue });
           const summary = `${getCocoLabelVi(primary.class)} · ${Math.round(primary.score * 100)}%`;
           drawOverlay(primary, items[0], video, isMirrored);
           return { items, summary };
@@ -185,6 +224,7 @@ export function CameraScanner({
       videoRef.current.srcObject = null;
     }
     inFlightRef.current = false;
+    lastDetectionRef.current = null;
     smootherRef.current.reset();
     drawOverlay(null, undefined, null, false);
     setDetectedSummary(null);
@@ -200,6 +240,7 @@ export function CameraScanner({
       setCameraError(null);
       setPredictError(null);
       setDetectedSummary(null);
+      lastDetectionRef.current = null;
       smootherRef.current.reset();
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {

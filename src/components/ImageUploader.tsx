@@ -2,6 +2,14 @@ import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import { ImageUp } from 'lucide-react';
 import type { PredictionItem } from '../types/waste';
 import { predictFromElement, type LoadedModel } from '../services/tmModel';
+import {
+  analyzeBottleMaterialCue,
+  expandSquareCropRect,
+  fuseDetectionsWithClassifier,
+  getCocoLabelVi,
+  selectPrimaryDetection,
+  type LoadedObjectDetector,
+} from '../services/objectDetector';
 
 const SAMPLE_GROUPS = [
   {
@@ -76,20 +84,24 @@ const TOTAL_SAMPLES = SAMPLE_GROUPS.reduce((sum, group) => sum + group.samples.l
 
 interface ImageUploaderProps {
   loadedModel: LoadedModel;
+  objectDetector?: LoadedObjectDetector | null;
   onPredictions: (items: PredictionItem[], source: 'camera' | 'image') => void;
   onScanComplete?: (items: PredictionItem[]) => void;
 }
 
 export function ImageUploader({
   loadedModel,
+  objectDetector = null,
   onPredictions,
   onScanComplete,
 }: ImageUploaderProps) {
   const imgRef = useRef<HTMLImageElement | null>(null);
   const prevModelRef = useRef<LoadedModel>(loadedModel);
+  const prevDetectorRef = useRef<LoadedObjectDetector | null>(objectDetector);
   const [activeGroupId, setActiveGroupId] = useState<SampleGroupId>(SAMPLE_GROUPS[0].id);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [detectedLabel, setDetectedLabel] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
   const activeGroup = SAMPLE_GROUPS.find((group) => group.id === activeGroupId) ?? SAMPLE_GROUPS[0];
@@ -109,6 +121,7 @@ export function ImageUploader({
       return;
     }
     setFileError(null);
+    setDetectedLabel(null);
     const nextUrl = URL.createObjectURL(file);
     setPreviewUrl((prev) => {
       if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
@@ -118,39 +131,73 @@ export function ImageUploader({
 
   const handlePickSample = (sampleSrc: string) => {
     setFileError(null);
+    setDetectedLabel(null);
     setPreviewUrl((prev) => {
       if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
       return sampleSrc;
     });
   };
 
-  const runPredictOnImage = useCallback(async () => {
-    const img = imgRef.current;
-    if (!img) return;
-    try {
-      const items = await predictFromElement(loadedModel, img);
-      setFileError(null);
-      onPredictions(items, 'image');
-      onScanComplete?.(items);
-    } catch (err) {
-      console.error('[TachRac] Image prediction error:', err);
-      setFileError('Không thể phân tích ảnh này. Vui lòng thử ảnh khác hoặc tải lại trang.');
-    }
-  }, [loadedModel, onPredictions, onScanComplete]);
+  const runPredictOnImage = useCallback(
+    async (recordHistory: boolean) => {
+      const img = imgRef.current;
+      if (!img) return;
+      try {
+        let items: PredictionItem[];
+        if (objectDetector && loadedModel.kind === 'tm') {
+          const detections = await objectDetector.detect(img, 6, 0.22);
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          const primary = selectPrimaryDetection(detections, w, h);
+          if (primary) {
+            const cropRect = expandSquareCropRect(primary.bbox, w, h);
+            const rawItems = await predictFromElement(loadedModel, img, { cropRect });
+            const bottleMaterialCue =
+              primary.class.toLowerCase().trim() === 'bottle'
+                ? analyzeBottleMaterialCue(img, cropRect)
+                : undefined;
+            items = fuseDetectionsWithClassifier(primary, rawItems, { bottleMaterialCue });
+            setDetectedLabel(`${getCocoLabelVi(primary.class)} · ${Math.round(primary.score * 100)}%`);
+          } else {
+            setDetectedLabel(null);
+            items = await predictFromElement(loadedModel, img);
+          }
+        } else {
+          setDetectedLabel(null);
+          items = await predictFromElement(loadedModel, img);
+        }
+
+        setFileError(null);
+        onPredictions(items, 'image');
+        if (recordHistory) {
+          onScanComplete?.(items);
+        }
+      } catch (err) {
+        console.error('[TachRac] Image prediction error:', err);
+        setFileError('Không thể phân tích ảnh này. Vui lòng thử ảnh khác hoặc tải lại trang.');
+      }
+    },
+    [loadedModel, objectDetector, onPredictions, onScanComplete]
+  );
 
   useEffect(() => {
     const prevModel = prevModelRef.current;
+    const prevDetector = prevDetectorRef.current;
     prevModelRef.current = loadedModel;
+    prevDetectorRef.current = objectDetector;
+
+    const modelReady = prevModel !== loadedModel && loadedModel.kind === 'tm';
+    const detectorReady = prevDetector !== objectDetector && objectDetector !== null;
+
     if (
-      prevModel !== loadedModel &&
-      loadedModel.kind === 'tm' &&
+      (modelReady || detectorReady) &&
       previewUrl &&
       imgRef.current?.complete &&
       imgRef.current.naturalWidth > 0
     ) {
-      void runPredictOnImage();
+      void runPredictOnImage(false);
     }
-  }, [loadedModel, previewUrl, runPredictOnImage]);
+  }, [loadedModel, objectDetector, previewUrl, runPredictOnImage]);
 
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -258,8 +305,11 @@ export function ImageUploader({
             className="tr-preview-img"
             src={previewUrl}
             alt="Ảnh rác cần phân loại"
-            onLoad={() => void runPredictOnImage()}
+            onLoad={() => void runPredictOnImage(true)}
           />
+          {detectedLabel ? (
+            <span className="tr-scan-hint">Đã khoanh vùng: {detectedLabel}</span>
+          ) : null}
         </div>
       ) : null}
     </div>
