@@ -147,6 +147,24 @@ function parseMetadata(raw: TmMetadataJson): {
   return { labels, imageSize, ...(modelName ? { modelName } : {}) };
 }
 
+async function warmupClassifier(
+  tf: typeof tfType,
+  model: tfType.LayersModel,
+  imageSize: number
+): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  try {
+    const output = tf.tidy(() => {
+      const dummy = tf.zeros([1, imageSize, imageSize, 3], 'float32');
+      return model.predict(dummy) as tfType.Tensor;
+    });
+    await output.data();
+    output.dispose();
+  } catch {
+    // Non-fatal: first real prediction compiles shaders if warm-up fails
+  }
+}
+
 async function loadTfClassifierFromUrl(
   modelUrl: string,
   metadataUrl: string
@@ -162,6 +180,7 @@ async function loadTfClassifierFromUrl(
   const metadata = parseMetadata((await res.json()) as TmMetadataJson);
   const tf = await ensureTfBackend();
   const model = await tf.loadLayersModel(modelUrl);
+  await warmupClassifier(tf, model, metadata.imageSize);
   return {
     model,
     labels: metadata.labels,
@@ -179,6 +198,7 @@ async function loadTfClassifierFromFiles(
   const metadata = parseMetadata(JSON.parse(metadataText) as TmMetadataJson);
   const tf = await ensureTfBackend();
   const model = await tf.loadLayersModel(tf.io.browserFiles([modelFile, weightsFile]));
+  await warmupClassifier(tf, model, metadata.imageSize);
   return {
     model,
     labels: metadata.labels,

@@ -169,6 +169,17 @@ export async function loadObjectDetector(): Promise<LoadedObjectDetector> {
   }
 
   const detector = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+  if (typeof document !== 'undefined') {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    try {
+      const warmupCanvas = document.createElement('canvas');
+      warmupCanvas.width = 300;
+      warmupCanvas.height = 300;
+      await detector.detect(warmupCanvas, 1, 0.99);
+    } catch {
+      // Non-fatal: first real detection compiles shaders if warm-up fails
+    }
+  }
   return {
     detect: (element, maxNumBoxes = 6, minScore = 0.28) =>
       detector.detect(element, maxNumBoxes, minScore),
