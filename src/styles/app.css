@@ -1762,6 +1762,72 @@ main > section.tr-guide-hero {
   border-color: var(--accent);
   background: color-mix(in oklab, var(--accent) 14%, var(--bg));
 }
+.tr-sample-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ink) 10%, transparent);
+  color: var(--muted);
+  font: 500 11px/1 var(--font-mono);
+}
+.tr-sample-btn.is-selected .tr-sample-count {
+  background: color-mix(in oklab, var(--accent) 26%, transparent);
+  color: var(--ink);
+}
+.tr-sample-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+.tr-sample-tile {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 140ms var(--tr-ease-out),
+    background-color 140ms var(--tr-ease-out),
+    transform 100ms var(--tr-ease-out);
+}
+.tr-sample-tile img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: calc(var(--r-sm) - 3px);
+  display: block;
+}
+.tr-sample-tile-label {
+  font: 500 12px/1.2 var(--font-text);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tr-sample-tile:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+}
+.tr-sample-tile:active {
+  transform: scale(0.98);
+}
+.tr-sample-tile.is-selected {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 12%, var(--bg));
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent);
+}
+.tr-sample-tile.is-selected .tr-sample-tile-label {
+  color: var(--ink);
+}
 .tr-video-stage {
   display: grid;
   gap: var(--s-3);

@@ -3,15 +3,76 @@ import { ImageUp } from 'lucide-react';
 import type { PredictionItem } from '../types/waste';
 import { predictFromElement, type LoadedModel } from '../services/tmModel';
 
-const SAMPLE_IMAGES = [
-  { label: 'Chai nhựa', src: 'demo/pet-bottle.jpg' },
-  { label: 'Bìa carton', src: 'demo/cardboard-box.jpg' },
-  { label: 'Lọ thủy tinh', src: 'demo/glass-jar.jpg' },
-  { label: 'Vỏ lon', src: 'demo/aluminum-can.jpg' },
-  { label: 'Hữu cơ', src: 'demo/organic-fruit.jpg' },
-  { label: 'Pin', src: 'demo/used-battery.jpg' },
-  { label: 'Nền / Vật lạ', src: 'demo/background-object.jpg' },
+const SAMPLE_GROUPS = [
+  {
+    id: 'plastic',
+    label: 'Chai nhựa',
+    cover: 'demo/pet-bottle.jpg',
+    samples: [{ label: 'Chai nhựa 1', src: 'demo/pet-bottle.jpg' }],
+  },
+  {
+    id: 'paper',
+    label: 'Bìa carton',
+    cover: 'demo/cardboard-box.jpg',
+    samples: [
+      { label: 'Bìa carton 1', src: 'demo/cardboard-box.jpg' },
+      { label: 'Bìa carton 2', src: 'demo/cardboard-box-2.jpg' },
+      { label: 'Bìa carton 3', src: 'demo/cardboard-box-3.jpg' },
+    ],
+  },
+  {
+    id: 'glass',
+    label: 'Thủy tinh',
+    cover: 'demo/glass-jar.jpg',
+    samples: [
+      { label: 'Thủy tinh 1', src: 'demo/glass-jar.jpg' },
+      { label: 'Thủy tinh 2', src: 'demo/glass-jar-2.jpg' },
+      { label: 'Thủy tinh 3', src: 'demo/glass-jar-3.jpg' },
+    ],
+  },
+  {
+    id: 'metal',
+    label: 'Vỏ lon',
+    cover: 'demo/aluminum-can.jpg',
+    samples: [
+      { label: 'Vỏ lon 1', src: 'demo/aluminum-can.jpg' },
+      { label: 'Vỏ lon 2', src: 'demo/aluminum-can-2.jpg' },
+      { label: 'Vỏ lon 3', src: 'demo/aluminum-can-3.jpg' },
+    ],
+  },
+  {
+    id: 'organic',
+    label: 'Hữu cơ',
+    cover: 'demo/organic-fruit.jpg',
+    samples: [
+      { label: 'Hữu cơ 1', src: 'demo/organic-fruit.jpg' },
+      { label: 'Hữu cơ 2', src: 'demo/organic-fruit-2.jpg' },
+    ],
+  },
+  {
+    id: 'battery',
+    label: 'Pin',
+    cover: 'demo/used-battery.jpg',
+    samples: [
+      { label: 'Pin 1', src: 'demo/used-battery.jpg' },
+      { label: 'Pin 2', src: 'demo/used-battery-2.jpg' },
+      { label: 'Pin 3', src: 'demo/used-battery-3.jpg' },
+    ],
+  },
+  {
+    id: 'background',
+    label: 'Nền / Vật lạ',
+    cover: 'demo/background-object.jpg',
+    samples: [
+      { label: 'Nền / Vật lạ 1', src: 'demo/background-object.jpg' },
+      { label: 'Nền / Vật lạ 2', src: 'demo/background-object-2.jpg' },
+      { label: 'Nền / Vật lạ 3', src: 'demo/background-object-3.jpg' },
+    ],
+  },
 ] as const;
+
+type SampleGroupId = (typeof SAMPLE_GROUPS)[number]['id'];
+const TOTAL_SAMPLES = SAMPLE_GROUPS.reduce((sum, group) => sum + group.samples.length, 0);
 
 interface ImageUploaderProps {
   loadedModel: LoadedModel;
@@ -26,9 +87,12 @@ export function ImageUploader({
 }: ImageUploaderProps) {
   const imgRef = useRef<HTMLImageElement | null>(null);
   const prevModelRef = useRef<LoadedModel>(loadedModel);
+  const [activeGroupId, setActiveGroupId] = useState<SampleGroupId>(SAMPLE_GROUPS[0].id);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  const activeGroup = SAMPLE_GROUPS.find((group) => group.id === activeGroupId) ?? SAMPLE_GROUPS[0];
 
   useEffect(() => {
     return () => {
@@ -124,28 +188,57 @@ export function ImageUploader({
       </div>
 
       <div className="tr-sample-strip">
-        <span className="t-label muted">Thử nhanh ảnh mẫu:</span>
-        <div className="tr-labels-row" role="group" aria-label="Ảnh mẫu để thử quét nhanh">
-          {SAMPLE_IMAGES.map((sample) => {
-            const active = previewUrl === sample.src;
+        <span className="t-label muted">
+          Thử nhanh ảnh mẫu ({TOTAL_SAMPLES} ảnh · {SAMPLE_GROUPS.length} nhóm):
+        </span>
+        <div className="tr-labels-row" role="group" aria-label="Chọn nhóm ảnh mẫu">
+          {SAMPLE_GROUPS.map((group) => {
+            const isGroupActive = group.id === activeGroup.id;
             return (
               <button
-                key={sample.src}
+                key={group.id}
                 type="button"
-                aria-pressed={active}
-                className={`tr-sample-btn ${active ? 'is-selected' : ''}`}
-                onClick={() => handlePickSample(sample.src)}
+                aria-pressed={isGroupActive}
+                className={`tr-sample-btn ${isGroupActive ? 'is-selected' : ''}`}
+                onClick={() => {
+                  setActiveGroupId(group.id);
+                  handlePickSample(group.samples[0].src);
+                }}
               >
                 <img
                   className="tr-chip-thumb"
-                  src={sample.src}
+                  src={group.cover}
                   alt=""
                   width={20}
                   height={20}
                   loading="lazy"
                   decoding="async"
                 />
-                {sample.label}
+                <span>{group.label}</span>
+                <span className="tr-sample-count">{group.samples.length}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="tr-sample-gallery" role="group" aria-label={`Ảnh mẫu nhóm ${activeGroup.label}`}>
+          {activeGroup.samples.map((sample) => {
+            const active = previewUrl === sample.src;
+            return (
+              <button
+                key={sample.src}
+                type="button"
+                aria-pressed={active}
+                className={`tr-sample-tile ${active ? 'is-selected' : ''}`}
+                onClick={() => handlePickSample(sample.src)}
+              >
+                <img
+                  src={sample.src}
+                  alt={sample.label}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="tr-sample-tile-label">{sample.label}</span>
               </button>
             );
           })}
