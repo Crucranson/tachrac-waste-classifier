@@ -6,23 +6,38 @@ import {
   predictFromElement,
   type LoadedModel,
 } from '../services/tmModel';
+import {
+  expandSquareCropRect,
+  fuseDetectionsWithClassifier,
+  getCocoLabelVi,
+  mapBboxToDisplayRect,
+  selectPrimaryDetection,
+  type DetectedObject,
+  type LoadedObjectDetector,
+} from '../services/objectDetector';
 
 interface CameraScannerProps {
   loadedModel: LoadedModel;
+  objectDetector?: LoadedObjectDetector | null;
+  detectorStatus?: 'loading' | 'ready' | 'unavailable';
   onPredictions: (items: PredictionItem[], source: 'camera' | 'image') => void;
   onScanComplete?: (items: PredictionItem[]) => void;
   onStreamStateChange?: (active: boolean) => void;
 }
 
-const PREDICT_INTERVAL_MS = 200;
+const DESKTOP_PREDICT_INTERVAL_MS = 240;
+const MOBILE_PREDICT_INTERVAL_MS = 320;
 
 export function CameraScanner({
   loadedModel,
+  objectDetector = null,
+  detectorStatus,
   onPredictions,
   onScanComplete,
   onStreamStateChange,
 }: CameraScannerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const overlayCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
   const lastTickRef = useRef<number>(0);
@@ -36,6 +51,122 @@ export function CameraScanner({
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [predictError, setPredictError] = useState<string | null>(null);
   const [captureFlash, setCaptureFlash] = useState(false);
+  const [detectedSummary, setDetectedSummary] = useState<string | null>(null);
+
+  const drawOverlay = useCallback(
+    (
+      primary: DetectedObject | null,
+      topPrediction: PredictionItem | undefined,
+      video: HTMLVideoElement | null,
+      mirrored: boolean
+    ) => {
+      const canvas = overlayCanvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const displayW = canvas.clientWidth;
+      const displayH = canvas.clientHeight;
+      if (displayW <= 0 || displayH <= 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(displayW * dpr);
+      const targetH = Math.round(displayH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, displayW, displayH);
+
+      if (!primary || !video || video.videoWidth <= 0 || video.videoHeight <= 0) {
+        ctx.restore();
+        return;
+      }
+
+      const rect = mapBboxToDisplayRect(
+        primary.bbox,
+        video.videoWidth,
+        video.videoHeight,
+        displayW,
+        displayH,
+        mirrored
+      );
+
+      const x = Math.max(4, Math.min(displayW - 24, rect.x));
+      const y = Math.max(4, Math.min(displayH - 24, rect.y));
+      const w = Math.max(20, Math.min(displayW - x - 4, rect.width));
+      const h = Math.max(20, Math.min(displayH - y - 4, rect.height));
+
+      const radius = 10;
+      ctx.strokeStyle = '#dafa9c';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, radius);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(218, 250, 156, 0.08)';
+      ctx.fill();
+
+      const objLabel = getCocoLabelVi(primary.class);
+      const labelText = topPrediction
+        ? `${objLabel} · ${topPrediction.className} (${Math.round(topPrediction.probability * 100)}%)`
+        : `${objLabel} (${Math.round(primary.score * 100)}%)`;
+
+      ctx.font = '600 12px "Manrope", system-ui, sans-serif';
+      const padX = 8;
+      const pillH = 22;
+      const textW = ctx.measureText(labelText).width;
+      const pillW = Math.min(displayW - 16, textW + padX * 2);
+      const pillX = Math.max(8, Math.min(displayW - pillW - 8, x));
+      const pillY = y >= pillH + 10 ? y - pillH - 6 : y + 6;
+
+      ctx.fillStyle = 'rgba(15, 15, 15, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, 999);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(218, 250, 156, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labelText, pillX + padX, pillY + pillH / 2, pillW - padX * 2);
+
+      ctx.restore();
+    },
+    []
+  );
+
+  const analyzeVideoFrame = useCallback(
+    async (video: HTMLVideoElement): Promise<{ items: PredictionItem[]; summary: string | null }> => {
+      if (objectDetector && loadedModel.kind === 'tm') {
+        const detections = await objectDetector.detect(video, 6, 0.28);
+        const primary = selectPrimaryDetection(detections, video.videoWidth, video.videoHeight);
+
+        if (primary) {
+          const cropRect = expandSquareCropRect(
+            primary.bbox,
+            video.videoWidth,
+            video.videoHeight
+          );
+          const rawItems = await predictFromElement(loadedModel, video, { cropRect });
+          const items = fuseDetectionsWithClassifier(primary, rawItems);
+          const summary = `${getCocoLabelVi(primary.class)} · ${Math.round(primary.score * 100)}%`;
+          drawOverlay(primary, items[0], video, isMirrored);
+          return { items, summary };
+        }
+      }
+
+      drawOverlay(null, undefined, video, isMirrored);
+      const items = await predictFromElement(loadedModel, video, { flipped: isMirrored });
+      return { items, summary: null };
+    },
+    [drawOverlay, isMirrored, loadedModel, objectDetector]
+  );
 
   const stopCamera = useCallback(() => {
     if (rafRef.current !== null) {
@@ -55,17 +186,20 @@ export function CameraScanner({
     }
     inFlightRef.current = false;
     smootherRef.current.reset();
+    drawOverlay(null, undefined, null, false);
+    setDetectedSummary(null);
     setCaptureFlash(false);
     setPredictError(null);
     setIsActive(false);
     onStreamStateChange?.(false);
-  }, [onStreamStateChange]);
+  }, [drawOverlay, onStreamStateChange]);
 
   const startCamera = useCallback(
     async (mode: 'environment' | 'user') => {
       stopCamera();
       setCameraError(null);
       setPredictError(null);
+      setDetectedSummary(null);
       smootherRef.current.reset();
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -113,6 +247,12 @@ export function CameraScanner({
 
     smootherRef.current.reset();
     let cancelled = false;
+    const isCoarsePointer =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches;
+    const intervalMs = isCoarsePointer ? MOBILE_PREDICT_INTERVAL_MS : DESKTOP_PREDICT_INTERVAL_MS;
+
     const tick = (now: number) => {
       if (cancelled) return;
       const video = videoRef.current;
@@ -122,14 +262,15 @@ export function CameraScanner({
         video.videoWidth > 0 &&
         video.videoHeight > 0 &&
         !inFlightRef.current &&
-        now - lastTickRef.current >= PREDICT_INTERVAL_MS
+        now - lastTickRef.current >= intervalMs
       ) {
         lastTickRef.current = now;
         inFlightRef.current = true;
-        void predictFromElement(loadedModel, video, { flipped: isMirrored })
-          .then((items) => {
+        void analyzeVideoFrame(video)
+          .then(({ items, summary }) => {
             if (cancelled) return;
             setPredictError(null);
+            setDetectedSummary(summary);
             const smoothed = smootherRef.current.update(items);
             onPredictions(smoothed, 'camera');
           })
@@ -156,7 +297,7 @@ export function CameraScanner({
         rafRef.current = null;
       }
     };
-  }, [isActive, isMirrored, loadedModel, onPredictions]);
+  }, [analyzeVideoFrame, isActive, onPredictions]);
 
   useEffect(() => stopCamera, [stopCamera]);
 
@@ -186,8 +327,9 @@ export function CameraScanner({
 
     inFlightRef.current = true;
     try {
-      const items = await predictFromElement(loadedModel, video, { flipped: isMirrored });
+      const { items, summary } = await analyzeVideoFrame(video);
       setPredictError(null);
+      setDetectedSummary(summary);
       smootherRef.current.reset();
       smootherRef.current.update(items);
       onPredictions(items, 'camera');
@@ -202,6 +344,12 @@ export function CameraScanner({
     }
   };
 
+  const scanHintText = detectedSummary
+    ? `Đã khoanh vùng: ${detectedSummary}`
+    : detectorStatus === 'ready'
+      ? 'Đưa 1 món rác vào khung hình để tự khoanh vùng'
+      : 'Đặt 1 món rác vào khung vuông';
+
   return (
     <div className="stack-3">
       <div className={`tr-video-wrap ${isActive ? 'is-scanning' : ''}`}>
@@ -211,19 +359,20 @@ export function CameraScanner({
           playsInline
           className={isMirrored ? 'is-mirrored' : undefined}
         />
+        <canvas ref={overlayCanvasRef} className="tr-detect-overlay" aria-hidden="true" />
         {isActive ? (
           <>
             <div
-              className={`tr-scan-reticle ${captureFlash ? 'is-flash' : ''}`}
+              className={`tr-scan-reticle ${detectedSummary ? 'is-locked' : ''} ${captureFlash ? 'is-flash' : ''}`}
               aria-hidden="true"
             >
               <div className="tr-scan-beam" />
             </div>
             <span className="tr-scan-badge">
               <span className="tr-live-dot" aria-hidden="true" />
-              Đang quét trực tiếp
+              {detectedSummary ? 'Đã bắt vật thể' : 'Đang quét trực tiếp'}
             </span>
-            <span className="tr-scan-hint">Đặt 1 món rác vào khung vuông</span>
+            <span className="tr-scan-hint">{scanHintText}</span>
           </>
         ) : (
           <div className="tr-empty-box">

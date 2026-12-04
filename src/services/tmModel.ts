@@ -1,35 +1,35 @@
-import type { CustomMobileNet } from '@teachablemachine/image';
+import type * as tfType from '@tensorflow/tfjs';
 import type { PredictionItem } from '../types/waste';
 
+export interface TfLayersClassifier {
+  model: tfType.LayersModel;
+  labels: string[];
+  imageSize: number;
+}
+
 export type LoadedModel =
-  | { kind: 'tm'; model: CustomMobileNet; labels: string[] }
+  | { kind: 'tm'; model: TfLayersClassifier; labels: string[] }
   | { kind: 'demo'; labels: string[]; reason?: string };
 
-interface TmImageModule {
-  load: (modelUrl: string, metadataUrl: string) => Promise<CustomMobileNet>;
-  loadFromFiles: (model: File, weights: File, metadata: File) => Promise<CustomMobileNet>;
+interface TmMetadataJson {
+  labels?: unknown;
+  imageSize?: unknown;
 }
 
-export function resolveTmImageModule(mod: unknown): TmImageModule {
-  const candidate = mod as Record<string, unknown> | null | undefined;
-  if (candidate && typeof candidate.load === 'function') {
-    return candidate as unknown as TmImageModule;
+const DEFAULT_IMAGE_SIZE = 224;
+
+let cachedCanvas: HTMLCanvasElement | null = null;
+
+function getSharedCanvas(): HTMLCanvasElement {
+  if (!cachedCanvas) {
+    cachedCanvas = document.createElement('canvas');
   }
-  const nested = candidate?.default as Record<string, unknown> | null | undefined;
-  if (nested && typeof nested.load === 'function') {
-    return nested as unknown as TmImageModule;
-  }
-  throw new Error('Không tìm thấy hàm load() trong @teachablemachine/image.');
+  return cachedCanvas;
 }
 
-async function ensureTfBackend(): Promise<void> {
-  const tfMod = (await import('@tensorflow/tfjs')) as unknown as {
-    ready?: () => Promise<void>;
-    setBackend?: (name: string) => Promise<boolean>;
-    default?: {
-      ready?: () => Promise<void>;
-      setBackend?: (name: string) => Promise<boolean>;
-    };
+export async function ensureTfBackend(): Promise<typeof tfType> {
+  const tfMod = (await import('@tensorflow/tfjs')) as unknown as typeof tfType & {
+    default?: typeof tfType;
   };
   const tf = tfMod.default ?? tfMod;
   try {
@@ -44,6 +44,7 @@ async function ensureTfBackend(): Promise<void> {
       }
     }
   }
+  return tf;
 }
 
 const BUILTIN_LABELS = [
@@ -126,16 +127,64 @@ export function validateModelFiles(files: File[]): {
   };
 }
 
+function parseMetadata(raw: TmMetadataJson): { labels: string[]; imageSize: number } {
+  if (!Array.isArray(raw?.labels) || raw.labels.length === 0) {
+    throw new Error('metadata.json không chứa danh sách nhãn hợp lệ.');
+  }
+  const labels = raw.labels.map((item) => String(item));
+  const imageSize =
+    typeof raw.imageSize === 'number' && Number.isFinite(raw.imageSize) && raw.imageSize > 0
+      ? raw.imageSize
+      : DEFAULT_IMAGE_SIZE;
+  return { labels, imageSize };
+}
+
+async function loadTfClassifierFromUrl(
+  modelUrl: string,
+  metadataUrl: string
+): Promise<TfLayersClassifier> {
+  const res = await fetch(metadataUrl, { cache: 'no-cache' });
+  const contentType = res.headers.get('content-type')?.toLowerCase() ?? '';
+  if (!res.ok) {
+    throw new Error(`Không tìm thấy metadata.json (HTTP ${res.status}).`);
+  }
+  if (contentType.includes('html')) {
+    throw new Error('Đường dẫn metadata.json trả về HTML thay vì JSON.');
+  }
+  const metadata = parseMetadata((await res.json()) as TmMetadataJson);
+  const tf = await ensureTfBackend();
+  const model = await tf.loadLayersModel(modelUrl);
+  return {
+    model,
+    labels: metadata.labels,
+    imageSize: metadata.imageSize,
+  };
+}
+
+async function loadTfClassifierFromFiles(
+  modelFile: File,
+  weightsFile: File,
+  metadataFile: File
+): Promise<TfLayersClassifier> {
+  const metadataText = await new Response(metadataFile).text();
+  const metadata = parseMetadata(JSON.parse(metadataText) as TmMetadataJson);
+  const tf = await ensureTfBackend();
+  const model = await tf.loadLayersModel(tf.io.browserFiles([modelFile, weightsFile]));
+  return {
+    model,
+    labels: metadata.labels,
+    imageSize: metadata.imageSize,
+  };
+}
+
 export async function loadModelFromUrl(rawInput: string): Promise<LoadedModel> {
   const { modelUrl, metadataUrl } = normalizeModelUrl(rawInput);
   try {
-    await ensureTfBackend();
-    const tmImage = resolveTmImageModule(await import('@teachablemachine/image'));
-    const model = await tmImage.load(modelUrl, metadataUrl);
+    const classifier = await loadTfClassifierFromUrl(modelUrl, metadataUrl);
     return {
       kind: 'tm',
-      model,
-      labels: model.getClassLabels(),
+      model: classifier,
+      labels: classifier.labels,
     };
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
@@ -148,13 +197,11 @@ export async function loadModelFromUrl(rawInput: string): Promise<LoadedModel> {
 export async function loadModelFromFiles(files: File[]): Promise<LoadedModel> {
   const { modelFile, weightsFile, metadataFile } = validateModelFiles(files);
   try {
-    await ensureTfBackend();
-    const tmImage = resolveTmImageModule(await import('@teachablemachine/image'));
-    const model = await tmImage.loadFromFiles(modelFile, weightsFile, metadataFile);
+    const classifier = await loadTfClassifierFromFiles(modelFile, weightsFile, metadataFile);
     return {
       kind: 'tm',
-      model,
-      labels: model.getClassLabels(),
+      model: classifier,
+      labels: classifier.labels,
     };
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
@@ -185,25 +232,11 @@ export async function loadBuiltinModel(): Promise<LoadedModel> {
   }
 
   try {
-    const res = await fetch('model/metadata.json', { cache: 'no-cache' });
-    const contentType = res.headers.get('content-type')?.toLowerCase() ?? '';
-    if (!res.ok) {
-      throw new Error(`Không tìm thấy model/metadata.json (HTTP ${res.status}).`);
-    }
-    if (contentType.includes('html')) {
-      throw new Error('Đường dẫn model/metadata.json trả về HTML thay vì JSON.');
-    }
-    const metadata = (await res.json()) as { labels?: unknown };
-    if (!Array.isArray(metadata?.labels) || metadata.labels.length === 0) {
-      throw new Error('model/metadata.json không chứa danh sách nhãn hợp lệ.');
-    }
-    await ensureTfBackend();
-    const tmImage = resolveTmImageModule(await import('@teachablemachine/image'));
-    const model = await tmImage.load('model/model.json', 'model/metadata.json');
+    const classifier = await loadTfClassifierFromUrl('model/model.json', 'model/metadata.json');
     return {
       kind: 'tm',
-      model,
-      labels: model.getClassLabels(),
+      model: classifier,
+      labels: classifier.labels,
     };
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
@@ -212,20 +245,68 @@ export async function loadBuiltinModel(): Promise<LoadedModel> {
   }
 }
 
+function getElementDimensions(
+  element: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement
+): { width: number; height: number } {
+  if ('videoWidth' in element && element.videoWidth) {
+    return { width: element.videoWidth, height: element.videoHeight };
+  }
+  if ('naturalWidth' in element && element.naturalWidth) {
+    return { width: element.naturalWidth, height: element.naturalHeight };
+  }
+  return { width: element.width || 320, height: element.height || 240 };
+}
+
+function cropElementToCanvas(
+  element: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement,
+  size: number,
+  options?: { flipped?: boolean; cropRect?: [number, number, number, number] }
+): HTMLCanvasElement {
+  const canvas = getSharedCanvas();
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Không thể khởi tạo 2D canvas để xử lý ảnh.');
+  }
+
+  const { width, height } = getElementDimensions(element);
+  let sx = 0;
+  let sy = 0;
+  let sw = width;
+  let sh = height;
+
+  if (options?.cropRect) {
+    const [rx, ry, rw, rh] = options.cropRect;
+    sx = Math.max(0, Math.min(width - 1, rx));
+    sy = Math.max(0, Math.min(height - 1, ry));
+    sw = Math.max(1, Math.min(width - sx, rw));
+    sh = Math.max(1, Math.min(height - sy, rh));
+  } else {
+    const minSide = Math.min(width, height);
+    sx = Math.max(0, (width - minSide) / 2);
+    sy = Math.max(0, (height - minSide) / 2);
+    sw = minSide;
+    sh = minSide;
+  }
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, size, size);
+  if (options?.flipped) {
+    ctx.translate(size, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.drawImage(element, sx, sy, sw, sh, 0, 0, size, size);
+  ctx.restore();
+
+  return canvas;
+}
+
 function computeDemoSeed(
   element: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement
 ): number {
-  const w = 'videoWidth' in element && element.videoWidth
-    ? element.videoWidth
-    : 'naturalWidth' in element && element.naturalWidth
-      ? element.naturalWidth
-      : element.width || 320;
-  const h = 'videoHeight' in element && element.videoHeight
-    ? element.videoHeight
-    : 'naturalHeight' in element && element.naturalHeight
-      ? element.naturalHeight
-      : element.height || 240;
-
+  const { width: w, height: h } = getElementDimensions(element);
   const src =
     'currentSrc' in element && element.currentSrc
       ? element.currentSrc
@@ -242,7 +323,7 @@ function computeDemoSeed(
 export async function predictFromElement(
   loaded: LoadedModel,
   element: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement,
-  options?: { flipped?: boolean }
+  options?: { flipped?: boolean; cropRect?: [number, number, number, number] }
 ): Promise<PredictionItem[]> {
   if (loaded.kind === 'demo') {
     const src = (
@@ -276,11 +357,21 @@ export async function predictFromElement(
       .sort((a, b) => b.probability - a.probability);
   }
 
-  const predictions = await loaded.model.predict(element, options?.flipped ?? false);
-  return [...predictions]
-    .map((item) => ({
-      className: item.className,
-      probability: item.probability,
+  const tf = await ensureTfBackend();
+  const canvas = cropElementToCanvas(element, loaded.model.imageSize, options);
+  const logits = tf.tidy(() => {
+    const pixels = tf.browser.fromPixels(canvas);
+    const batched = pixels.expandDims(0).toFloat().div(127).sub(1);
+    return loaded.model.model.predict(batched) as tfType.Tensor;
+  });
+
+  const values = await logits.data();
+  logits.dispose();
+
+  return loaded.labels
+    .map((className, idx) => ({
+      className,
+      probability: Number((values[idx] ?? 0).toFixed(4)),
     }))
     .sort((a, b) => b.probability - a.probability);
 }
@@ -341,14 +432,7 @@ export function createPredictionSmoother(alpha = 0.35): PredictionSmoother {
 export function disposeModel(loaded: LoadedModel | null): void {
   if (!loaded || loaded.kind !== 'tm') return;
   try {
-    const internal = loaded.model as unknown as {
-      model?: { dispose?: () => void };
-      truncatedModel?: { dispose?: () => void };
-    };
-    internal.model?.dispose?.();
-    if (internal.truncatedModel) {
-      loaded.model.dispose();
-    }
+    loaded.model.model.dispose();
   } catch {
     // Ignore disposal errors when WebGL context is already released
   }

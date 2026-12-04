@@ -9,6 +9,10 @@ import {
   type LoadedModel,
 } from '../services/tmModel';
 import {
+  loadObjectDetector,
+  type LoadedObjectDetector,
+} from '../services/objectDetector';
+import {
   appendHistory,
   clearHistory,
   clearLastResult,
@@ -30,6 +34,10 @@ export default function ScannerPage() {
   const loadedModelRef = useRef<LoadedModel>(loadedModel);
   loadedModelRef.current = loadedModel;
   const [modelLoading, setModelLoading] = useState(true);
+  const [objectDetector, setObjectDetector] = useState<LoadedObjectDetector | null>(null);
+  const detectorRef = useRef<LoadedObjectDetector | null>(null);
+  detectorRef.current = objectDetector;
+  const [detectorStatus, setDetectorStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
 
   const [scanTab, setScanTab] = useState<'camera' | 'image'>('image');
   const [initialRestored] = useState(() => loadLastResult());
@@ -64,6 +72,23 @@ export default function ScannerPage() {
         }
       });
 
+    void loadObjectDetector()
+      .then((detector) => {
+        if (!cancelled) {
+          detectorRef.current = detector;
+          setObjectDetector(detector);
+          setDetectorStatus('ready');
+        } else {
+          detector.dispose();
+        }
+      })
+      .catch((err) => {
+        console.warn('[TachRac] Object detector unavailable, falling back to center-crop:', err);
+        if (!cancelled) {
+          setDetectorStatus('unavailable');
+        }
+      });
+
     return () => {
       cancelled = true;
     };
@@ -72,6 +97,7 @@ export default function ScannerPage() {
   useEffect(() => {
     return () => {
       disposeModel(loadedModelRef.current);
+      detectorRef.current?.dispose();
     };
   }, []);
 
@@ -158,7 +184,11 @@ export default function ScannerPage() {
 
             <div className="grid grid--top">
               <div className="span-6 tr-controls-col">
-                <BuiltinModelCard loadedModel={loadedModel} loading={modelLoading} />
+                <BuiltinModelCard
+                  loadedModel={loadedModel}
+                  loading={modelLoading}
+                  detectorStatus={detectorStatus}
+                />
 
                 <div
                   className="tr-control-block tr-surface-card"
@@ -195,6 +225,8 @@ export default function ScannerPage() {
                   {scanTab === 'camera' ? (
                     <CameraScanner
                       loadedModel={loadedModel}
+                      objectDetector={objectDetector}
+                      detectorStatus={detectorStatus}
                       onPredictions={handlePredictions}
                       onScanComplete={(items) => savePredictionRecord(items, 'camera')}
                     />

@@ -5,15 +5,24 @@ import type { LoadedModel } from '../services/tmModel';
 interface BuiltinModelCardProps {
   loadedModel: LoadedModel;
   loading: boolean;
+  detectorStatus?: 'loading' | 'ready' | 'unavailable';
 }
 
-export function BuiltinModelCard({ loadedModel, loading }: BuiltinModelCardProps) {
+export function BuiltinModelCard({
+  loadedModel,
+  loading,
+  detectorStatus,
+}: BuiltinModelCardProps) {
   const isDemo = !loading && loadedModel.kind === 'demo';
   const statusText = loading
     ? 'Đang khởi tạo AI...'
     : isDemo
       ? 'Chế độ Demo (dự phòng)'
-      : `AI sẵn sàng · ${loadedModel.labels.length} nhóm`;
+      : detectorStatus === 'ready'
+        ? `AI + Khoanh vùng · ${loadedModel.labels.length} nhóm`
+        : detectorStatus === 'loading'
+          ? 'AI sẵn sàng · Đang tải khoanh vùng...'
+          : `AI sẵn sàng · ${loadedModel.labels.length} nhóm`;
 
   return (
     <div

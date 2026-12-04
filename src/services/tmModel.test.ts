@@ -4,7 +4,6 @@ import {
   validateModelFiles,
   createDemoModel,
   predictFromElement,
-  resolveTmImageModule,
   createPredictionSmoother,
 } from './tmModel';
 
@@ -82,29 +81,6 @@ describe('createDemoModel and predictFromElement', () => {
       const total = preds.reduce((acc, row) => acc + row.probability, 0);
       expect(total).toBeCloseTo(1, 2);
     }
-  });
-});
-
-describe('resolveTmImageModule', () => {
-  it('supports direct ESM named exports', () => {
-    const load = () => Promise.resolve();
-    const loadFromFiles = () => Promise.resolve();
-    const resolved = resolveTmImageModule({ load, loadFromFiles });
-    expect(resolved.load).toBe(load);
-    expect(resolved.loadFromFiles).toBe(loadFromFiles);
-  });
-
-  it('unwraps default-exported CJS module from Vite dev pre-bundle', () => {
-    const load = () => Promise.resolve();
-    const loadFromFiles = () => Promise.resolve();
-    const resolved = resolveTmImageModule({ default: { load, loadFromFiles } });
-    expect(resolved.load).toBe(load);
-    expect(resolved.loadFromFiles).toBe(loadFromFiles);
-  });
-
-  it('throws when neither direct nor default export has load()', () => {
-    expect(() => resolveTmImageModule({})).toThrow();
-    expect(() => resolveTmImageModule(null)).toThrow();
   });
 });
 
