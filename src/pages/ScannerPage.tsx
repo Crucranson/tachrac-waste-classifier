@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, Image as ImageIcon, ArrowLeft } from 'lucide-react';
+import { Camera, Image as ImageIcon, ArrowLeft, Loader2 } from 'lucide-react';
 import type { PredictionItem, ScanRecord } from '../types/waste';
 import { resolveWasteGuide } from '../data/wasteGuides';
 import {
@@ -50,6 +50,14 @@ export default function ScannerPage() {
   const [restoredFromCookie, setRestoredFromCookie] = useState(() => initialRestored !== null);
   const [history, setHistory] = useState<ScanRecord[]>(() => loadHistory());
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  const isInputLoading = modelLoading || detectorStatus === 'loading';
+  const inputLoadingDetail =
+    modelLoading && detectorStatus === 'loading'
+      ? 'Đang tải mô hình phân loại & bộ khoanh vùng...'
+      : modelLoading
+        ? 'Đang tải mô hình phân loại rác...'
+        : 'Mô hình phân loại đã sẵn sàng · Đang tải bộ khoanh vùng...';
 
   useEffect(() => {
     initTasteKit();
@@ -191,53 +199,68 @@ export default function ScannerPage() {
                 />
 
                 <div
-                  className="tr-control-block tr-surface-card"
+                  className={`tr-control-block tr-surface-card tr-input-card ${isInputLoading ? 'is-loading' : ''}`}
                   data-glow="edge-glow"
                   data-glow-params='{"radius":20,"idle":0.25}'
                   tabIndex={-1}
+                  aria-busy={isInputLoading}
                 >
-                  <div className="tr-block-head">
-                    <h2 className="tr-block-title">Đầu vào</h2>
-                    <div className="tr-tabs" role="tablist" aria-label="Chọn cách nhập ảnh">
-                      <button
-                        type="button"
-                        role="tab"
-                        className="tr-tab"
-                        aria-selected={scanTab === 'image'}
-                        onClick={() => setScanTab('image')}
-                      >
-                        <ImageIcon size={16} aria-hidden="true" />
-                        Tải ảnh
-                      </button>
-                      <button
-                        type="button"
-                        role="tab"
-                        className="tr-tab"
-                        aria-selected={scanTab === 'camera'}
-                        onClick={() => setScanTab('camera')}
-                      >
-                        <Camera size={16} aria-hidden="true" />
-                        Webcam
-                      </button>
+                  <div className="tr-input-body" aria-hidden={isInputLoading || undefined}>
+                    <div className="tr-block-head">
+                      <h2 className="tr-block-title">Đầu vào</h2>
+                      <div className="tr-tabs" role="tablist" aria-label="Chọn cách nhập ảnh">
+                        <button
+                          type="button"
+                          role="tab"
+                          className="tr-tab"
+                          aria-selected={scanTab === 'image'}
+                          onClick={() => setScanTab('image')}
+                        >
+                          <ImageIcon size={16} aria-hidden="true" />
+                          Tải ảnh
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          className="tr-tab"
+                          aria-selected={scanTab === 'camera'}
+                          onClick={() => setScanTab('camera')}
+                        >
+                          <Camera size={16} aria-hidden="true" />
+                          Webcam
+                        </button>
+                      </div>
                     </div>
+
+                    {scanTab === 'camera' ? (
+                      <CameraScanner
+                        loadedModel={loadedModel}
+                        objectDetector={objectDetector}
+                        detectorStatus={detectorStatus}
+                        onPredictions={handlePredictions}
+                        onScanComplete={(items) => savePredictionRecord(items, 'camera')}
+                      />
+                    ) : (
+                      <ImageUploader
+                        loadedModel={loadedModel}
+                        objectDetector={objectDetector}
+                        onPredictions={handlePredictions}
+                        onScanComplete={(items) => savePredictionRecord(items, 'image')}
+                      />
+                    )}
                   </div>
 
-                  {scanTab === 'camera' ? (
-                    <CameraScanner
-                      loadedModel={loadedModel}
-                      objectDetector={objectDetector}
-                      detectorStatus={detectorStatus}
-                      onPredictions={handlePredictions}
-                      onScanComplete={(items) => savePredictionRecord(items, 'camera')}
-                    />
-                  ) : (
-                    <ImageUploader
-                      loadedModel={loadedModel}
-                      objectDetector={objectDetector}
-                      onPredictions={handlePredictions}
-                      onScanComplete={(items) => savePredictionRecord(items, 'image')}
-                    />
-                  )}
+                  {isInputLoading ? (
+                    <div className="tr-input-loading-overlay" role="status" aria-live="polite">
+                      <div className="tr-input-loading-pill">
+                        <Loader2 size={20} className="tr-spin" aria-hidden="true" />
+                        <div className="tr-input-loading-copy">
+                          <span className="tr-input-loading-title">Đang load model...</span>
+                          <span className="tr-input-loading-sub">{inputLoadingDetail}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
               </div>
 
