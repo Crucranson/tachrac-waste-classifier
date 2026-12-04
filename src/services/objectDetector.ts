@@ -349,40 +349,60 @@ export function fuseDetectionsWithClassifier(
   }
 
   let bgProb = 0;
+  let topNonBgProb = 0;
+  let topNonBgCategory: WasteCategoryId | null = null;
   const rawCatSums = new Map<WasteCategoryId, number>();
   for (const { item, categoryId } of categories) {
-    rawCatSums.set(categoryId, (rawCatSums.get(categoryId) ?? 0) + item.probability);
+    const nextSum = (rawCatSums.get(categoryId) ?? 0) + item.probability;
+    rawCatSums.set(categoryId, nextSum);
     if (categoryId === 'other') {
       bgProb += item.probability;
+    } else if (nextSum > topNonBgProb) {
+      topNonBgProb = nextSum;
+      topNonBgCategory = categoryId;
     }
   }
 
+  const isBgFallback = bgProb > 0.5 && primary.score >= 0.35;
+  const otherDamping = isBgFallback ? 0.08 : bgProb > 0.5 ? 0.35 : 0.65;
   const tmSuppressed = categories.map(({ item, categoryId }) =>
-    categoryId === 'other' ? item.probability * 0.06 : item.probability
+    categoryId === 'other' ? item.probability * otherDamping : item.probability
   );
   const tmSuppressedSum = tmSuppressed.reduce((acc, val) => acc + val, 0);
 
   let priorSpec = basePriorSpec;
-  let priorWeight = 0.48 + 0.22 * Math.min(1, primary.score);
+  let priorWeight = 0.32 + 0.16 * Math.min(1, primary.score);
 
-  if (cls === 'bottle') {
+  if (isBgFallback) {
+    priorWeight = 0.76;
+  } else if (cls === 'bottle') {
     const rawGlassProb = rawCatSums.get('glass') ?? 0;
-    const rawMetalProb = rawCatSums.get('metal') ?? 0;
     const cue = options?.bottleMaterialCue ?? 'neutral';
-    const isStrongGlassBottle =
-      (rawGlassProb >= 0.94 && cue !== 'pet-plastic') ||
-      (cue === 'dark-glass' && rawGlassProb >= 0.65);
+    const isNonBottleWasteConfident =
+      topNonBgCategory !== null &&
+      topNonBgCategory !== 'plastic' &&
+      topNonBgCategory !== 'glass' &&
+      topNonBgProb >= 0.62;
+    const isConfidentGlass =
+      (rawGlassProb >= 0.72 && cue !== 'pet-plastic') ||
+      (cue === 'dark-glass' && rawGlassProb >= 0.55);
 
-    if (isStrongGlassBottle) {
+    if (isNonBottleWasteConfident) {
+      priorWeight = 0.16;
+    } else if (isConfidentGlass) {
       priorSpec = { glass: 0.72, plastic: 0.24, metal: 0.04 };
-      priorWeight = 0.38;
-    } else if (rawMetalProb >= 0.85) {
-      priorWeight = 0.35;
+      priorWeight = 0.22;
+    } else if (cue === 'pet-plastic' && topNonBgProb < 0.9) {
+      priorWeight = 0.66;
+    } else if (topNonBgProb >= 0.65 && bgProb <= 0.35) {
+      priorWeight = 0.2;
     } else {
-      priorWeight = cue === 'pet-plastic' ? 0.84 : 0.78;
+      priorWeight = 0.48;
     }
-  } else if (bgProb > 0.55) {
-    priorWeight = Math.max(priorWeight, 0.78);
+  } else if (topNonBgProb >= 0.65 && bgProb <= 0.35) {
+    priorWeight = 0.18;
+  } else if (bgProb > 0.5) {
+    priorWeight = 0.38;
   }
 
   const categoryCounts = new Map<WasteCategoryId, number>();

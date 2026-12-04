@@ -5,15 +5,17 @@ export interface TfLayersClassifier {
   model: tfType.LayersModel;
   labels: string[];
   imageSize: number;
+  modelName?: string;
 }
 
 export type LoadedModel =
-  | { kind: 'tm'; model: TfLayersClassifier; labels: string[] }
+  | { kind: 'tm'; model: TfLayersClassifier; labels: string[]; modelName?: string }
   | { kind: 'demo'; labels: string[]; reason?: string };
 
 interface TmMetadataJson {
   labels?: unknown;
   imageSize?: unknown;
+  modelName?: unknown;
 }
 
 const DEFAULT_IMAGE_SIZE = 224;
@@ -127,7 +129,11 @@ export function validateModelFiles(files: File[]): {
   };
 }
 
-function parseMetadata(raw: TmMetadataJson): { labels: string[]; imageSize: number } {
+function parseMetadata(raw: TmMetadataJson): {
+  labels: string[];
+  imageSize: number;
+  modelName?: string;
+} {
   if (!Array.isArray(raw?.labels) || raw.labels.length === 0) {
     throw new Error('metadata.json không chứa danh sách nhãn hợp lệ.');
   }
@@ -136,7 +142,9 @@ function parseMetadata(raw: TmMetadataJson): { labels: string[]; imageSize: numb
     typeof raw.imageSize === 'number' && Number.isFinite(raw.imageSize) && raw.imageSize > 0
       ? raw.imageSize
       : DEFAULT_IMAGE_SIZE;
-  return { labels, imageSize };
+  const modelName =
+    typeof raw.modelName === 'string' && raw.modelName.trim() ? raw.modelName.trim() : undefined;
+  return { labels, imageSize, ...(modelName ? { modelName } : {}) };
 }
 
 async function loadTfClassifierFromUrl(
@@ -158,6 +166,7 @@ async function loadTfClassifierFromUrl(
     model,
     labels: metadata.labels,
     imageSize: metadata.imageSize,
+    ...(metadata.modelName ? { modelName: metadata.modelName } : {}),
   };
 }
 
@@ -174,6 +183,7 @@ async function loadTfClassifierFromFiles(
     model,
     labels: metadata.labels,
     imageSize: metadata.imageSize,
+    ...(metadata.modelName ? { modelName: metadata.modelName } : {}),
   };
 }
 
@@ -185,6 +195,7 @@ export async function loadModelFromUrl(rawInput: string): Promise<LoadedModel> {
       kind: 'tm',
       model: classifier,
       labels: classifier.labels,
+      ...(classifier.modelName ? { modelName: classifier.modelName } : {}),
     };
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
@@ -202,6 +213,7 @@ export async function loadModelFromFiles(files: File[]): Promise<LoadedModel> {
       kind: 'tm',
       model: classifier,
       labels: classifier.labels,
+      ...(classifier.modelName ? { modelName: classifier.modelName } : {}),
     };
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
@@ -237,6 +249,7 @@ export async function loadBuiltinModel(): Promise<LoadedModel> {
       kind: 'tm',
       model: classifier,
       labels: classifier.labels,
+      ...(classifier.modelName ? { modelName: classifier.modelName } : {}),
     };
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
@@ -361,7 +374,7 @@ export async function predictFromElement(
   const canvas = cropElementToCanvas(element, loaded.model.imageSize, options);
   const logits = tf.tidy(() => {
     const pixels = tf.browser.fromPixels(canvas);
-    const batched = pixels.expandDims(0).toFloat().div(127).sub(1);
+    const batched = pixels.expandDims(0).toFloat().div(127.5).sub(1);
     return loaded.model.model.predict(batched) as tfType.Tensor;
   });
 

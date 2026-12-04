@@ -77,20 +77,49 @@ describe('fuseDetectionsWithClassifier', () => {
     expect(total).toBeCloseTo(1, 2);
   });
 
-  it('classifies a clear PET plastic bottle as Nhựa tái chế even when TM wrongly outputs Thủy tinh 82%', () => {
+  it('breaks ties toward Nhựa tái chế on an uncertain clear bottle', () => {
     const primary: DetectedObject = { class: 'bottle', score: 0.65, bbox: [200, 100, 160, 280] };
-    const tm = BASE_PREDS({ 'Thủy tinh': 0.82, 'Nền / Vật lạ': 0.18, 'Nhựa tái chế': 0.0 });
+    const tm = BASE_PREDS({ 'Thủy tinh': 0.52, 'Nhựa tái chế': 0.36, 'Nền / Vật lạ': 0.12 });
     const fused = fuseDetectionsWithClassifier(primary, tm);
     expect(fused[0].className).toBe('Nhựa tái chế');
-    expect(fused[0].probability).toBeGreaterThanOrEqual(0.6);
+    expect(fused[0].probability).toBeGreaterThanOrEqual(0.5);
   });
 
-  it('classifies a PET bottle with bright cap/label cue as Nhựa tái chế even when TM outputs Thủy tinh 95%', () => {
+  it('preserves confident Thủy tinh (84%) from label-smoothed RealWaste v2 on a glass bottle', () => {
+    const primary: DetectedObject = { class: 'bottle', score: 0.78, bbox: [200, 100, 160, 280] };
+    const tm = BASE_PREDS({ 'Thủy tinh': 0.84, 'Nhựa tái chế': 0.1, 'Nền / Vật lạ': 0.06 });
+    const fused = fuseDetectionsWithClassifier(primary, tm);
+    expect(fused[0].className).toBe('Thủy tinh');
+    expect(fused[0].probability).toBeGreaterThanOrEqual(0.75);
+  });
+
+  it('preserves confident Pin and Kim loại predictions even if COCO-SSD mis-boxes them as bottle or cup', () => {
+    const bottleBox: DetectedObject = { class: 'bottle', score: 0.45, bbox: [200, 120, 90, 180] };
+    const tmPin = BASE_PREDS({ Pin: 0.88, 'Nhựa tái chế': 0.08, 'Nền / Vật lạ': 0.04 });
+    const fusedPin = fuseDetectionsWithClassifier(bottleBox, tmPin);
+    expect(fusedPin[0].className).toBe('Pin');
+    expect(fusedPin[0].probability).toBeGreaterThanOrEqual(0.7);
+
+    const cupBox: DetectedObject = { class: 'cup', score: 0.55, bbox: [200, 120, 120, 160] };
+    const tmCan = BASE_PREDS({ 'Kim loại / Vỏ lon': 0.78, 'Nhựa tái chế': 0.14, 'Nền / Vật lạ': 0.08 });
+    const fusedCan = fuseDetectionsWithClassifier(cupBox, tmCan);
+    expect(fusedCan[0].className).toBe('Kim loại / Vỏ lon');
+    expect(fusedCan[0].probability).toBeGreaterThanOrEqual(0.6);
+  });
+
+  it('does not override an empty background on a weak low-confidence COCO detection', () => {
+    const weakBottle: DetectedObject = { class: 'bottle', score: 0.26, bbox: [200, 120, 120, 180] };
+    const tmBg = BASE_PREDS({ 'Nền / Vật lạ': 0.94, 'Giấy & Carton': 0.06 });
+    const fused = fuseDetectionsWithClassifier(weakBottle, tmBg);
+    expect(fused[0].className).toBe('Nền / Vật lạ');
+  });
+
+  it('classifies a PET bottle with bright cap/label cue as Nhựa tái chế even when classifier outputs Thủy tinh 80%', () => {
     const primary: DetectedObject = { class: 'bottle', score: 0.72, bbox: [200, 100, 160, 280] };
-    const tm = BASE_PREDS({ 'Thủy tinh': 0.95, 'Nhựa tái chế': 0.03, 'Nền / Vật lạ': 0.02 });
+    const tm = BASE_PREDS({ 'Thủy tinh': 0.8, 'Nhựa tái chế': 0.15, 'Nền / Vật lạ': 0.05 });
     const fused = fuseDetectionsWithClassifier(primary, tm, { bottleMaterialCue: 'pet-plastic' });
     expect(fused[0].className).toBe('Nhựa tái chế');
-    expect(fused[0].probability).toBeGreaterThanOrEqual(0.6);
+    expect(fused[0].probability).toBeGreaterThanOrEqual(0.55);
   });
 
   it('preserves strong Thủy tinh prediction on a genuine glass bottle (99.5% or dark-glass cue)', () => {
