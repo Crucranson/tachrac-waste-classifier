@@ -61,11 +61,20 @@ export default function IntroPage() {
           aria-labelledby="how-h"
         >
           <div className="wrap">
-            <div className="section-head">
-              <h2 id="how-h">
-                Hướng dẫn dùng máy quét rác TachRac.{' '}
-                <span className="muted">Đưa đúng vật thể, giữ khoảng cách 20–40 cm để AI đoán đúng.</span>
-              </h2>
+            <div className="section-head section-head--split">
+              <div>
+                <h2 id="how-h">
+                  Hướng dẫn dùng máy quét rác TachRac.{' '}
+                  <span className="muted">Đưa đúng vật thể, giữ khoảng cách 20–40 cm để AI đoán đúng.</span>
+                </h2>
+              </div>
+              <a className="btn btn--secondary tr-guide-cta" href="guide.html">
+                Xem hướng dẫn chi tiết
+                <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                  <path className="m-arrow__stem" d="M1 6h8" />
+                  <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+                </svg>
+              </a>
             </div>
 
             <div className="grid">

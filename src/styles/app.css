@@ -67,23 +67,31 @@ footer.footer--statement {
 }
 @media (max-width: 639px) {
   .tr-nav--minimal .nav__bar {
-    gap: 6px;
+    gap: 8px;
   }
   .tr-nav--minimal .nav__logo {
-    font-size: clamp(16px, 4.5vw, 20px);
+    font-size: clamp(16px, 4.4vw, 19px);
+    gap: 6px;
+    min-height: 44px;
   }
   .tr-nav--minimal .nav__links {
     display: flex;
-    gap: 2px;
+    gap: 4px;
+    min-width: 0;
   }
   .tr-nav--minimal .nav__link {
-    padding: 0 clamp(6px, 2vw, 10px);
-    font-size: clamp(12.5px, 3.6vw, 14px);
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 8px;
+    font-size: 13.5px;
+    white-space: nowrap;
   }
   .tr-nav--minimal .nav__link::before,
   .tr-nav--minimal .nav__link[aria-current="page"]::after {
-    left: clamp(6px, 2vw, 10px);
-    right: clamp(6px, 2vw, 10px);
+    left: 8px;
+    right: 8px;
   }
 }
 
@@ -94,6 +102,9 @@ footer.closing {
   min-height: calc(var(--h, 1) * 100svh);
   display: flex;
   flex-direction: column;
+}
+footer.closing {
+  padding-bottom: max(var(--padb, 40px), env(safe-area-inset-bottom));
 }
 main > :is(.hero, .section--hero, section, .section):not(#ai-mistakes) > :is(.wrap, .container),
 footer.closing > .wrap {
@@ -112,6 +123,10 @@ footer.closing > .wrap {
 }
 
 /* Welcome Hero: pixel TachRac reveal + consistent Manrope display typography */
+.tr-welcome-hero .hero__text {
+  min-width: 0;
+  max-width: 100%;
+}
 .tr-welcome-hero h1 {
   font-size: clamp(32px, 2.2vw + 20px, 48px);
   line-height: 1.06;
@@ -123,6 +138,8 @@ footer.closing > .wrap {
   display: grid;
   gap: 6px;
   margin-bottom: var(--s-2);
+  min-width: 0;
+  max-width: 100%;
 }
 .tr-script-frame {
   position: relative;
@@ -134,6 +151,8 @@ footer.closing > .wrap {
   padding: 6px 12px 4px;
   cursor: pointer;
   overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
   transition:
     border-color 1500ms cubic-bezier(0.4, 0, 0.2, 1),
     box-shadow 1500ms cubic-bezier(0.4, 0, 0.2, 1),
@@ -187,11 +206,15 @@ footer.closing > .wrap {
   justify-content: space-between;
   gap: var(--s-2);
   min-height: 24px;
+  min-width: 0;
+  max-width: 100%;
 }
 .tr-script-caption {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  flex: 1 1 0;
+  min-width: 0;
   font: 500 12px/1.3 var(--font-mono);
   letter-spacing: 0.01em;
   color: var(--muted);
@@ -250,6 +273,15 @@ footer.closing > .wrap {
   }
   .tr-script-canvas {
     aspect-ratio: 500 / 128;
+  }
+  .tr-script-meta {
+    gap: 8px;
+  }
+  .tr-replay-btn {
+    min-height: 44px;
+    height: auto;
+    padding: 8px 14px;
+    font-size: 12.5px;
   }
 }
 
@@ -708,29 +740,25 @@ footer.closing > .wrap {
     min-height: 0;
   }
   .tr-win__side {
-    display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     padding: 8px 10px;
     border-right: 0;
     border-bottom: 1px solid rgb(0 0 0 / 0.08);
   }
-  .tr-win__side::-webkit-scrollbar {
-    display: none;
-  }
   .tr-win__side-label {
     display: none;
   }
   .tr-win__navbtn {
-    width: auto;
-    flex: none;
-    min-height: 36px;
-    height: 36px;
-    padding: 0 11px;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    padding: 6px 10px;
     font-size: 12.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .tr-win__main {
     padding: 12px;
@@ -749,8 +777,8 @@ footer.closing > .wrap {
     padding: 2px 7px;
   }
   .tr-win__pill--btn {
-    min-height: 36px;
-    padding: 0 12px;
+    min-height: 44px;
+    padding: 0 14px;
   }
 }
 @container hero-art (max-width: 360px) {
@@ -912,6 +940,14 @@ main > section#ai-mistakes.tr-mistakes-heading-only {
   align-items: center;
   max-width: none;
   flex: none;
+}
+.tr-guide-cta {
+  flex: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tr-guide-cta:hover {
+    border-color: color-mix(in oklab, var(--accent) 48%, var(--line-strong));
+  }
 }
 .tr-card-icon {
   color: var(--accent);
@@ -1775,7 +1811,8 @@ main > section.tr-guide-hero {
   }
   .tr-video-controls .btn-row > .btn {
     width: auto;
-    min-height: 40px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 0 12px;
   }
   .tr-video-guide {
@@ -1797,6 +1834,7 @@ main > section.tr-guide-hero {
   .tr-video-controls .btn-row > .btn,
   .tr-tab,
   .tr-sample-btn {
+    min-width: 44px;
     min-height: 44px;
   }
 }
@@ -2210,37 +2248,31 @@ main > section.tr-guide-hero {
     width: 100%;
     display: grid;
     grid-template-columns: 1fr auto;
-    align-items: center;
+    align-items: stretch;
     gap: var(--s-3);
   }
   .tr-replay-btn {
-    min-height: 36px;
-    padding: 6px 12px;
+    min-height: 44px;
+    padding: 8px 14px;
   }
   .tr-sample-btn {
-    min-height: 40px;
-    padding: 6px 12px;
+    min-height: 44px;
+    padding: 8px 12px;
   }
   .tr-scrubber {
-    min-height: 36px;
-  }
-  .tr-nav--minimal .nav__links {
-    gap: 14px;
-  }
-  .tr-nav--minimal .nav__link {
-    font-size: 13.5px;
-    white-space: nowrap;
+    min-height: 44px;
   }
 }
 @media (pointer: coarse) {
   .tr-video-controls .btn-row > .btn,
   .tr-tab,
   .tr-sample-btn {
-    min-height: 42px;
+    min-width: 44px;
+    min-height: 44px;
   }
   .tr-replay-btn,
   .tr-scrubber {
-    min-height: 38px;
+    min-height: 44px;
   }
 }
 @media (max-width: 420px) {
@@ -2253,16 +2285,34 @@ main > section.tr-guide-hero {
     line-height: 1.25;
     text-align: center;
   }
+  .tr-head-actions,
+  .section-head--split > .tr-head-actions {
+    grid-template-columns: 1fr;
+  }
   .closing__links .footer__col {
     grid-column: 1 / -1;
   }
   .tr-block-head {
     gap: var(--s-2);
   }
+  .tr-nav--minimal .nav__bar {
+    gap: 4px;
+  }
+  .tr-nav--minimal .nav__logo {
+    font-size: 15.5px;
+  }
   .tr-nav--minimal .nav__links {
-    gap: 10px;
+    gap: 2px;
   }
   .tr-nav--minimal .nav__link {
-    font-size: 13px;
+    padding: 0 6px;
+    font-size: 12.5px;
+    min-height: 44px;
+    height: 44px;
+  }
+  .tr-nav--minimal .nav__link::before,
+  .tr-nav--minimal .nav__link[aria-current="page"]::after {
+    left: 6px;
+    right: 6px;
   }
 }
