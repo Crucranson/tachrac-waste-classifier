@@ -9,8 +9,10 @@ import {
   Palette,
   Layout,
   FlaskConical,
+  AlertTriangle,
 } from 'lucide-react';
 import { USAGE_METRICS, USAGE_STEPS } from '../data/usageGuide';
+import { AI_MISTAKES } from '../data/aiLimitations';
 import { TEAM_MEMBERS } from '../data/teamMembers';
 import { SiteHeader } from '../components/SiteHeader';
 import { SiteFooter } from '../components/SiteFooter';
@@ -38,7 +40,8 @@ export default function IntroPage() {
                 <TachRacScriptReveal />
                 <h1 id="hero-h">Phân loại rác tức thì ngay trên trình duyệt</h1>
                 <p className="hero__lead">
-                  Phân loại rác dễ dàng sử dụng mô hình AI.
+                  TachRac dùng AI nhận diện và gợi ý phân loại rác tức thì qua webcam hoặc ảnh,
+                  dành cho học sinh, sinh viên và tích hợp vào các thiết bị tự động hóa.
                 </p>
                 <div className="btn-row">
                   <a className="btn btn--primary" href="scanner.html">
@@ -112,8 +115,26 @@ export default function IntroPage() {
             <div className="section-head">
               <h2 id="mistakes-h">
                 AI sai khi nào?{' '}
-                <span className="muted">5 trường hợp phân loại rác dễ nhầm và cách khắc phục.</span>
+                <span className="muted">3 trường hợp dễ nhầm thực tế nhóm ghi nhận khi thử nghiệm.</span>
               </h2>
+            </div>
+
+            <div className="grid" style={{ marginTop: 'var(--s-5)' }}>
+              {AI_MISTAKES.map((item) => (
+                <article
+                  key={item.id}
+                  className="card span-4"
+                  data-glow="edge-glow"
+                  data-glow-params='{"radius":20,"idle":0.25}'
+                  tabIndex={0}
+                >
+                  <AlertTriangle size={20} className="tr-card-icon" aria-hidden="true" />
+                  <h3>{item.situation}</h3>
+                  <p>
+                    <strong>Lý do đoán:</strong> {item.cause}
+                  </p>
+                </article>
+              ))}
             </div>
           </div>
         </section>
